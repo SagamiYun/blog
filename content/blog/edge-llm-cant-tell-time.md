@@ -1,7 +1,7 @@
 +++
 title = "Your edge LLM can't tell time — and a 40-line memory can fix it (for some models)"
 date = 2026-06-15
-description = "A tiny adversarial benchmark shows small local LLMs confuse token-distance for elapsed wall-clock time. A zero-dependency continuous-time memory fixes it for sub-millisecond cost — but whether a model will even accept that fix turns out to be a model-dependent deployability property that capability leaderboards don't measure."
+description = "Small local LLMs mistake token distance for wall-clock time; a 40-line stdlib continuous-time memory fixes it, but only models that obey it."
 authors = ["Kit Kyo · A2O Labs"]
 
 [taxonomies]
@@ -26,7 +26,7 @@ A model that conflates the two axes fails the storm (rejects a valid token, fool
 
 ## The fix: a continuous-time memory, in stdlib
 
-The fix isn't a bigger model or fine-tuning. It's an external store that decays each tracked state's validity on **real elapsed time** — $\mathrm{validity} = \exp(-\Delta t / \tau)$, where Δt is read from the timestamps and τ is the token's TTL — and injects that readout into the prompt. No parameters, no GPU, sub-millisecond. We ship it as [`ltm_sidecar.py`](https://github.com/a2o-labs/dt-stale/blob/main/ltm_sidecar.py): a zero-dependency proxy you drop in front of Ollama. Send a normal request with a `temporal` block, and it computes the decay and injects it for you.
+The fix isn't a bigger model or fine-tuning. It's an external store that decays each tracked state's validity on **real elapsed time** — <code>validity = exp(−Δt / τ)</code>, where Δt is read from the timestamps and τ is the token's TTL — and injects that readout into the prompt. No parameters, no GPU, sub-millisecond. We ship it as [`ltm_sidecar.py`](https://github.com/a2o-labs/dt-stale/blob/main/ltm_sidecar.py): a zero-dependency proxy you drop in front of Ollama. Send a normal request with a `temporal` block, and it computes the decay and injects it for you.
 
 Two ablations make sure the *physical-time* signal is what's doing the work, not just "having a memory":
 - Swap real Δt for a **token-step** decay (same mechanism, wrong axis) and the rescued models collapse — often *below* their bare score.
@@ -77,3 +77,5 @@ A confession first, which is on-brand for a measurement post: our v1 harness was
 Same n=60, same backbone, same metric — which is the whole point. The scorecard let us catch a circular harness, keep the one effect that survived adversarial retrieval (wide top-*k* injection), and **falsify the embellishment we were attached to** (restate). A capability leaderboard would never have told us the restate was hurting. (Caveats as ever: one backbone, controlled synthetic distractors, n=60, and the CIs overlap on the restate gap — consistent direction and clear mechanism, not a tight effect size.)
 
 *— A2O Labs builds measurement + plumbing for cheap, sovereign, on-prem-deployable agent fleets.*
+
+*Related note: for the same prompt-level decay mechanism traced through BF16 mantissa truncation at token 16,384, see [Sixteen Clauses at t = 0](/blog/sixteen-clauses-constitutional-ai/).*

@@ -1,0 +1,45 @@
+# Kit Kyo // ΛΟΓΟΣ
+
+> Pre-registered ML systems notes, optimizer numerics research, edge/on-prem AI infrastructure benchmarks, and arXiv preprints.
+
+## Core Pages
+
+- [Home](https://blog.sagamiyun.me/): Overview and recent technical articles.
+- [Articles](https://blog.sagamiyun.me/blog/): Full chronological index of published engineering notes.
+- [Papers](https://blog.sagamiyun.me/paper/): Published arXiv preprints with full abstracts.
+- [About](https://blog.sagamiyun.me/about/): Engineering background, methodology, and upstream work.
+- [Atom Feed](https://blog.sagamiyun.me/atom.xml): Full-text syndication feed.
+
+## Papers (arXiv Preprints)
+
+- [Breaking Precision Walls in First-, Second-, and Zeroth-Order Optimizers: One Constant, Set in Advance](https://arxiv.org/abs/2611.10730): Analytical rule for setting the denominator constant across Adam, grafted Shampoo, and zeroth-order Adam.
+- [A Self-Generated Floor on Adam’s ε: Evidence from Power-Law Matrix Sensing](https://arxiv.org/abs/2611.01868): Dynamical floor from edge-of-stability oscillation saturating Adam's precision wall below 1e-8.
+- [The Precision Wall: An Optimizer-Dependent Boundary for Optimization under Power-Law Measurement Spectra](https://arxiv.org/abs/2610.40485): Leading-order scaling law predicting rare-direction stalls in division-normalized first-order optimizers.
+- [Replaying the Same Gradients at a Different ε: A Registered Test of the Fixed-Trajectory Account of Adam’s ε for One Rare Row](https://arxiv.org/abs/2610.38169): Pre-registered causal transformer test showing fixed-trajectory arithmetic misses rare-token displacement by ~10x.
+
+## Selected Articles — Optimizer Numerics & Precision Walls
+
+- [Breaking Precision Walls in First-, Second-, and Zeroth-Order Optimizers: A Field Guide to Setting One Constant in Advance](https://blog.sagamiyun.me/blog/breaking-precision-walls-field-guide/): Field guide to setting the denominator constant in Adam, Shampoo, SOAP, and zeroth-order optimizers before step 1 to break rare-mode walls.
+- [The ε in Adam: a wall you can predict, a row you can't replay](https://blog.sagamiyun.me/blog/adam-epsilon-wall-and-replay/): How Adam's eps constant creates a predictable precision wall on rare directions and why fixed-trajectory replay misses rare-token updates by 10x.
+- [Flat where the data isn't](https://blog.sagamiyun.me/blog/flat-where-the-data-isnt/): How to diagnose flat unmeasured directions where no optimizer fix helps, why a data intervention was retracted, and when curvature rules out solvers.
+
+## Selected Articles — LLM Evaluation, Agents & Edge Deployability
+
+- [Sixteen Clauses at t = 0: Why Constitutional Wrappers Fail as Physics](https://blog.sagamiyun.me/blog/sixteen-clauses-constitutional-ai/): Why Constitutional AI fails in the forward pass: lexical bypasses, BF16 truncation zeroing t=0 context by token 16,384, and a 73.7% rubric tax.
+- [Weight-space surgery, demystified](https://blog.sagamiyun.me/blog/weight-space-surgery-demystified/): Audit of agentic weight editing on Qwen3.5-0.8B MATH-500 logs plus TinyLlama-1.1B and Huginn-0125 rank-one cuts showing token-budget artifacts.
+- [A shipped exit rule picks good steps — and still costs answers](https://blog.sagamiyun.me/blog/shipped-exit-rule-picks-good-steps/): Pre-registered evaluation of a recurrent-depth LLM's default early-exit rule: it picks better stopping steps than chance yet still drops accuracy.
+- [Cheap factors, four domains: a scorecard — and why 'no single factor works' isn't 'no signal'](https://blog.sagamiyun.me/blog/cheap-factors-four-domains/): Cross-domain scorecard of cheap interpretable ML features across defects, peer review, AI-text detection, and physics, showing multivariate gain.
+- [Does a multi-agent panel beat a single LLM at evolutionary code search? (We tested it. No.)](https://blog.sagamiyun.me/blog/multi-agent-mutation-panel-negative/): Clean A/B negative result in OpenEvolve: a 3-agent proposer-critic-aggregator panel costs 3x more and never beats a single LLM call (p=0.01 worse).
+- [Kill the tail, not the cores: profiling the verifier under RL-with-verifiers](https://blog.sagamiyun.me/blog/kill-the-tail-not-cores/): Profiling Lean proof verification in RL-with-verifiers on an 8-core box: 4.5% runaway proofs dominate wall time, and per-proof deadlines beat cores.
+- [Your edge LLM can't tell time — and a 40-line memory can fix it (for some models)](https://blog.sagamiyun.me/blog/edge-llm-cant-tell-time/): Small local LLMs mistake token distance for wall-clock time; a 40-line stdlib continuous-time memory fixes it, but only models that obey it.
+
+## Selected Articles — AI Systems, Hardware & Policy
+
+- [The moat in LLM chip design isn't the model — it's the environment](https://blog.sagamiyun.me/blog/llm-chip-design-environment-is-the-moat/): Why agentic RTL and Verilog generation wins come from the verification loop, not model size—including how a 7B model beats 671B on RTLLM.
+- [The Scale-Up Interconnect War: NVLink vs UALink vs Infinity Fabric (2025–2027)](https://blog.sagamiyun.me/blog/scale-up-interconnect-war/): Technical breakdown of NVLink NVSwitch, UALink, and AMD Infinity Fabric (2025-2027), and when scale-up fabric bottlenecks frontier LLM training.
+- [SSI, scaling, and the flywheel nobody named: three acts of an investigation that corrected itself](https://blog.sagamiyun.me/blog/ssi-investigation/): Three-act analysis of Safe Superintelligence Inc.: why pretraining scaling fragmented across four axes and how broken reward flywheels shift the odds.
+- [When the Government Pulls a Model: The Fable 5 / Mythos 5 Export-Control Suspension](https://blog.sagamiyun.me/blog/fable5-mythos5-export-control-suspension/): Source-verified account of the June 2026 US export-control suspension of Claude Fable 5 and Mythos 5, separating confirmed facts from claims.
+
+## Optional
+
+- [Hello, world](https://blog.sagamiyun.me/blog/hello/): Engineering notebook built with Zola on GitHub Pages covering ML systems, optimizer numerics, LLM agents, DevOps, and on-prem infrastructure.

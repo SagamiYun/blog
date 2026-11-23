@@ -1,6 +1,6 @@
 +++
 title = "Sixteen Clauses at t = 0: Why Constitutional Wrappers Fail as Physics"
-description = "Anthropic's Constitutional AI leans on sixteen English clauses at W_unembed and a system-prompt preamble at t = 0. Trace the forward pass and three things break: character bijections and split tool calls step past the lexical EFT cutoff, BF16 mantissa truncation zeroes a 0.9995-gated t = 0 state residual by token 16,384 (fl_bf16(1.0 + 2.76e-4) == 1.0), and sixteen imperfect rubric judges turn an 8% per-clause false-positive rate into a 73.7% tax on benign edge work. Safety invariants belong in the transition operator, not in English prose."
+description = "Why Constitutional AI fails in the forward pass: lexical bypasses, BF16 truncation zeroing t=0 context by token 16,384, and a 73.7% rubric tax."
 date = 2026-11-17
 authors = ["Kit Kyo · A2O Labs"]
 
@@ -8,6 +8,7 @@ authors = ["Kit Kyo · A2O Labs"]
 tags = ["llm", "alignment", "numerics", "evaluation", "control-theory"]
 
 [extra]
+math = true
 show_author = true
 +++
 
@@ -23,7 +24,7 @@ Every EFT has a UV cutoff where microscopic fluctuations couple back into the ma
 
 Why? Because the `RLAIF` preference model in Stage 2 only sees decoded token sequences, so its gradient updates whichever features predict another language model's English rubric vote. Whether the intermediate layers just computed an exploit primitive or a hazardous synthesis step never enters the loss unless those exact English trigger words survive to `W_unembed`. Wrap the token stream in an on-the-fly character bijection (Huang et al., [arXiv:2410.01294](https://arxiv.org/abs/2410.01294)), or split the payload across three ordinary-looking bash tool calls, and you step clean past the EFT cutoff. Meanwhile, on normal English inputs, gradient descent takes the cheapest shortcut available: rotate a thin subspace near `W_unembed` toward liturgical apology templates whenever high-risk nouns show up in context. You end up with an Archbishop tone filter bolted onto unchanged internal circuitry.
 
-## 2. What happens to a $t = 0$ constitution at $t = 16,384$
+## 2. What happens to a t = 0 constitution at t = 16,384
 
 When `RLAIF` weights inevitably leak on edge cases, labs patch the deployment path by prepending a multi-thousand-token system prompt or "soul document" at $t = 0$.
 
@@ -57,3 +58,7 @@ We can wire that exact primal KKT barrier into a recurrent fast-weight or residu
 Look at what $\mu\_t^\star = 0$ gives you across `99.9%` of benign steps: bitwise zero perturbation to the forward pass, zero alignment tax on math or systems code, and zero sermonizing tokens injected into `W_unembed`. And at $t = 16,384$ or $t = 10^6$, the constraint holds at full strength because it sits inside the step operator instead of decaying inside $S\_0$.
 
 If you want an autonomous model to respect hard safety boundaries at $t = 10^5$ without turning into a preachy eunuch on step 1, put the invariant in the transition dynamics and anchor evaluations to deterministic external falsifiers. Handing the Archbishop's latest 30-page character document to `W_unembed` mostly just measures how fast `softmax` and `BF16` forget English prose.
+
+---
+
+*Related notes: [context-window state decay in edge LLMs](/blog/edge-llm-cant-tell-time/) and [measuring shipped early-exit rules in recurrent-depth models](/blog/shipped-exit-rule-picks-good-steps/).*

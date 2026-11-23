@@ -1,7 +1,7 @@
 +++
 title = "Hello, world"
 date = 2026-06-10
-description = "Why I'm starting this blog, and what to expect."
+description = "Engineering notebook built with Zola on GitHub Pages covering ML systems, optimizer numerics, LLM agents, DevOps, and on-prem infrastructure."
 [taxonomies]
 tags = ["meta"]
 +++
@@ -40,3 +40,5 @@ tags = ["devops", "notes"]
 ```
 
 Push to `main` → GitHub Actions builds and deploys automatically. That's the whole workflow.
+
+*Start exploring via the [article archive](/blog/), the [Papers](/paper/) page, or [About](/about/).*

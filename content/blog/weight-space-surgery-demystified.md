@@ -1,6 +1,6 @@
 +++
 title = "Weight-space surgery, demystified"
-description = "An LLM agent's weight edit took Qwen3.5-0.8B from 7.9% to 48.1% on MATH-500. The public logs show the gain sits almost entirely in answers that used to run out of tokens. Our own rank-one cuts on TinyLlama-1.1B and Huginn-0125 (3.5B recurrent depth) moved the hidden states, did not change greedy rollouts, and did not compound across 32 recurrent steps."
+description = "Audit of agentic weight editing on Qwen3.5-0.8B MATH-500 logs plus TinyLlama-1.1B and Huginn-0125 rank-one cuts showing token-budget artifacts."
 date = 2026-11-07
 authors = ["Kit Kyo · A2O Labs"]
 
@@ -8,6 +8,7 @@ authors = ["Kit Kyo · A2O Labs"]
 tags = ["llm", "evaluation", "weight-editing", "reproduction"]
 
 [extra]
+math = true
 show_author = true
 +++
 
@@ -198,3 +199,5 @@ The two sides should differ only in the property you claim to target. The agent'
 The test that still matters is the original Qwen setting. Qwen3.5-0.8B in thinking mode at 32,768 tokens loops on its own, and the authors' edit is public. The readout we want is the cap share and the graded repeated-4-gram share of the generated tokens, before and after, next to a random edit of equal size and the non-thinking zero-edit baseline. On TinyLlama-1.1B and Huginn-0125 (3.5B), single-direction rank-one projections moved hidden states without rescuing greedy rollouts—and on Huginn's shared recurrent core, neither finite-strength weight edits nor exact $\alpha \to 0$ forward-mode JVP tangents compounded across 32 recurrent steps. On TinyLlama itself, the cheap next step is sampling: the cuts do move the loop prompts' next-token distributions, and greedy decoding hides that.
 
 If you came here from our earlier posts on [the Adam epsilon wall](/blog/adam-epsilon-wall-and-replay/) and [flat directions where the data is absent](/blog/flat-where-the-data-isnt/), this is the same exercise on a different number. If you run the Qwen version, we'd like to see the cap shares.
+
+*Related note: for a separate pre-registered measurement of a recurrent-depth language model's default early-exit rule, see [A shipped exit rule picks good steps](/blog/shipped-exit-rule-picks-good-steps/).*

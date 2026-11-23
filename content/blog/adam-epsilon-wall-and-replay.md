@@ -1,6 +1,6 @@
 +++
 title = "The ε in Adam: a wall you can predict, a row you can't replay"
-description = "Two new papers about the smallest number in every Adam config. In a clean toy problem, ε sets a wall for rare directions that one formula predicts. In a small real transformer, the obvious arithmetic for what ε does to one rare token's row is off by about ten times."
+description = "How Adam's eps constant creates a predictable precision wall on rare directions and why fixed-trajectory replay misses rare-token updates by 10x."
 date = 2026-10-30
 authors = ["Kit Kyo · A2O Labs"]
 
@@ -8,6 +8,7 @@ authors = ["Kit Kyo · A2O Labs"]
 tags = ["optimization", "adam", "numerics", "pre-registration", "paper"]
 
 [extra]
+math = true
 show_author = true
 +++
 

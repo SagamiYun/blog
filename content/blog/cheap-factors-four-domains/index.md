@@ -1,7 +1,7 @@
 +++
 title = "Cheap factors, four domains: a scorecard — and why 'no single factor works' isn't 'no signal'"
 date = 2026-06-29
-description = "We put interpretable, locally-computable factors from four mechanistically-different domains — software-defect prediction, paper acceptance, AI-text detection, and a world-model physics proxy — on one shared per-factor scorecard. Predictive power has a domain-dependent ceiling, the factors don't transfer across domains, and a single-factor reading nearly had us call an industrial benchmark a 'collapse' when the signal was just multivariate."
+description = "Cross-domain scorecard of cheap interpretable ML features across defects, peer review, AI-text detection, and physics, showing multivariate gain."
 authors = ["Kit Kyo · A2O Labs"]
 
 [taxonomies]
@@ -50,7 +50,7 @@ The single most predictive interpretable factor, per domain:
 | AI-text on RAID (stylometric only) | ≤ 0.56 |
 | World-model physics — Physion (our color-mask proxy) | **0.52 — barely above chance** |
 
-![factor ceiling by domain](fig_factor_ceiling.png)
+<img src="fig_factor_ceiling.png" alt="Per-factor univariate AUROC ceiling across four domains: software defects, paper acceptance, AI-text detection, and physics proxy" width="1300" height="715" loading="lazy" decoding="async">
 
 Code-change factors genuinely predict bugs; a paper's structure weakly predicts acceptance; and our physics
 proxy sits on the floor. About that floor: even the most physically-meaningful factor we could extract —
@@ -67,7 +67,7 @@ the kind of thing you might hope is "general." In our tests they aren't. Text re
 separating AI from human on HC3, but **0.53 — chance, with a CI touching 0.5 — separating accepted from
 rejected ICLR papers.** (On arXiv-LG it retains a little, 0.64; the transfer is poor, not literally zero.)
 
-![transfer collapse](fig_transfer_collapse.png)
+<img src="fig_transfer_collapse.png" alt="Cross-domain transfer collapse showing text-feature AUROC drop between paper acceptance and AI-text detection" width="1300" height="715" loading="lazy" decoding="async">
 
 Each domain's predictive signal lives mostly in its *own* native factors: code metrics for defects, document
 structure for papers, stylometry for AI-text. On the evidence here, predictive power behaves less like a
@@ -87,7 +87,7 @@ That conclusion is wrong. Combine the same stylometric factors with a 5-fold cro
 gradient-boosting model and RAID jumps from a best-single of 0.56 to a combined **0.91** (fold sd 0.06; a
 label-shuffle null sits at 0.47, so it isn't leakage).
 
-![single vs combined](fig_complementarity.png)
+<img src="fig_complementarity.png" alt="Single-factor vs combined multivariate AUROC scorecard demonstrating signal recovered only when features are combined" width="1430" height="715" loading="lazy" decoding="async">
 
 The signal didn't vanish — it became **multivariate**. Different generators have different fingerprints
 (some repetitive, some low-diversity, some verbose), so no single factor catches all of them, but the
@@ -147,3 +147,7 @@ out-predicts the bespoke ones.
 
 Everything runs on a laptop with no paid API, against public datasets, so anyone can reproduce a row or add
 a domain — the on-prem-friendliness is a side effect of being cheap and open, not the pitch.
+
+---
+
+*Related notes on deployability evaluation and negative results: [testing a multi-agent mutation panel in OpenEvolve](/blog/multi-agent-mutation-panel-negative/) and [profiling the Lean verifier under RL-with-verifiers](/blog/kill-the-tail-not-cores/).*

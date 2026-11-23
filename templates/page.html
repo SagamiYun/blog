@@ -4,6 +4,50 @@
 
 {% block og_title %}{{ page.title }}{% endblock og_title %}
 
+{% block head %}
+{%- set article_url = page.permalink -%}
+{%- set home_url = config.base_url ~ "/" -%}
+{%- set blog_url = get_url(path="blog", trailing_slash=true) -%}
+{%- set mod_date = page.date -%}
+{%- if page.updated -%}{%- set mod_date = page.updated -%}{%- endif -%}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "@id": {{ (article_url ~ "#article") | json_encode | safe }},
+      "headline": {{ page.title | json_encode | safe }},
+      "description": {{ meta_desc | json_encode | safe }},
+      "url": {{ article_url | json_encode | safe }},
+      "mainEntityOfPage": { "@type": "WebPage", "@id": {{ article_url | json_encode | safe }} },
+      "image": {{ og_img | json_encode | safe }},
+      "datePublished": {{ (page.date | date(format="%Y-%m-%dT00:00:00Z")) | json_encode | safe }},
+      "dateModified": {{ (mod_date | date(format="%Y-%m-%dT00:00:00Z")) | json_encode | safe }},
+      "wordCount": {{ page.word_count }},
+      "inLanguage": {{ lang | json_encode | safe }},
+      "author": {
+        "@type": "Person",
+        "@id": {{ (config.base_url ~ "/#person") | json_encode | safe }},
+        "name": {{ config.author | json_encode | safe }},
+        "url": {{ (config.base_url ~ "/about/") | json_encode | safe }}
+      },
+      "publisher": { "@id": {{ (config.base_url ~ "/#person") | json_encode | safe }} }{% if page.taxonomies and page.taxonomies.tags %},
+      "keywords": {{ page.taxonomies.tags | json_encode | safe }}{% endif %}
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Home", "item": {{ home_url | json_encode | safe }} },
+        { "@type": "ListItem", "position": 2, "name": "Article", "item": {{ blog_url | json_encode | safe }} },
+        { "@type": "ListItem", "position": 3, "name": {{ page.title | json_encode | safe }}, "item": {{ article_url | json_encode | safe }} }
+      ]
+    }
+  ]
+}
+</script>
+{% endblock head %}
+
 {% block main %}
 <article class="post content">
     <header>
@@ -15,6 +59,16 @@
             <li title="Published on {{ page.date | date(format="%F") }}">
                 <time datetime="{{ page.date }}">{{ page.date | date(format="%Y.%m.%d") }}</time>
             </li>
+            {% if page.updated %}
+            <li role="separator" aria-hidden="true">::</li>
+            <li title="Updated on {{ page.updated | date(format="%F") }}">
+                Updated <time datetime="{{ page.updated }}">{{ page.updated | date(format="%Y.%m.%d") }}</time>
+            </li>
+            {% endif %}
+            {% if page.authors and page.extra.show_author | default(value=true) %}
+            <li role="separator" aria-hidden="true">::</li>
+            <li>{{ page.authors | join(sep=", ") }}</li>
+            {% endif %}
             {% if page.reading_time %}
             <li role="separator" aria-hidden="true">::</li>
             <li>{{ page.reading_time }} min read</li>

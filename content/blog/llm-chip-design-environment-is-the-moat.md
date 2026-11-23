@@ -1,7 +1,7 @@
 +++
 title = "The moat in LLM chip design isn't the model — it's the environment"
 date = 2026-06-24
-description = "A field note on 2025–2026 agentic RTL generation: every result that moved the needle came from the verification loop wrapped around the LLM, not the LLM itself. For someone who builds compilers and ML infra, that loop is the product."
+description = "Why agentic RTL and Verilog generation wins come from the verification loop, not model size—including how a 7B model beats 671B on RTLLM."
 authors = ["Kit Kyo · A2O Labs"]
 [taxonomies]
 tags = ["llm", "chip-design", "rtl", "agents", "eda", "rl-environments", "verification"]
@@ -97,3 +97,7 @@ The model is the commodity. The environment is the moat. Go build the environmen
 4. **CraftRTL** — [arXiv:2409.12993](https://arxiv.org/abs/2409.12993) (errors→repair-data)
 5. **AIvril2** — [arXiv:2412.04485](https://arxiv.org/abs/2412.04485) · **Hey AI** — [arXiv:2507.02660](https://arxiv.org/abs/2507.02660) (agentic EDA-log loops; read the architectures, distrust the hero numbers)
 6. **Contamination check** — [arXiv:2503.13572](https://arxiv.org/abs/2503.13572) (read before trusting any single pass@1)
+
+---
+
+*Related notes: [profiling the Lean verification bottleneck on 8 cores](/blog/kill-the-tail-not-cores/) and [whether multi-agent panels beat a single LLM in evolutionary code search](/blog/multi-agent-mutation-panel-negative/).*

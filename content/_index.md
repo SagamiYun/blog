@@ -1,5 +1,6 @@
 +++
 title = "Kit Kyo"
+description = "Notes, pre-registered experiments, and arXiv preprints on ML systems, optimizer numerics, GPU interconnects, and edge AI infrastructure."
 sort_by = "date"
 +++
 

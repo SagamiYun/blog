@@ -1,7 +1,7 @@
 +++
 title = "Does a multi-agent panel beat a single LLM at evolutionary code search? (We tested it. No.)"
 date = 2026-06-25
-description = "We replaced the single-LLM mutation step of an AlphaEvolve-style evolve loop (OpenEvolve) with a proposer→critic→aggregator panel and tested it rigorously across three problems. It never won — equal on easy optimization, significantly worse on hard optimization (p=0.01), and on correctness-gated ARC it cracked nothing a single call couldn't. A clean negative result, with the baseline/ablation harness that makes it trustworthy."
+description = "Clean A/B negative result in OpenEvolve: a 3-agent proposer-critic-aggregator panel costs 3x more and never beats a single LLM call (p=0.01 worse)."
 authors = ["Kit Kyo · A2O Labs"]
 
 [taxonomies]
@@ -112,3 +112,7 @@ A single strong-model call is the better mutation operator here — and the chea
    baseline/ablation harness, an ARC held-out-test scorer — outlived the hypothesis. The
    honest answer ("the obvious multi-agent upgrade doesn't help, and here's why") is worth
    more than another plausible-but-untested win.
+
+---
+
+*Related notes: [cheap factors across four domains](/blog/cheap-factors-four-domains/), [profiling the Lean verifier tail](/blog/kill-the-tail-not-cores/), and [why the verification environment is the moat in LLM chip design](/blog/llm-chip-design-environment-is-the-moat/).*

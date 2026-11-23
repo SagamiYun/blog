@@ -1,6 +1,6 @@
 +++
 title = "Flat where the data isn't"
-description = "A regime where the optimizer is not the bottleneck and cannot become one — how to recognise it, why every optimizer-side fix I tried did nothing, and why the one data-side intervention that appeared to work had to be withdrawn."
+description = "How to diagnose flat unmeasured directions where no optimizer fix helps, why a data intervention was retracted, and when curvature rules out solvers."
 date = 2026-08-18
 authors = ["Kit Kyo · A2O Labs"]
 
@@ -132,3 +132,5 @@ I nearly published the version of this post with the impressive number in it. Th
 ---
 
 *This post reports no experimental value, states no formula, and does not identify the subject matter of any manuscript under review.*
+
+*Related notes: for the complementary regime where the optimizer denominator itself sets a sharp boundary on rare directions, see [the Adam epsilon wall and replay](/blog/adam-epsilon-wall-and-replay/), the [precision walls field guide](/blog/breaking-precision-walls-field-guide/), and the accompanying [Papers](/paper/) page.*

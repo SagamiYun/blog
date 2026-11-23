@@ -1,5 +1,6 @@
 +++
 title = "About"
+description = "Full-stack, DevOps, and ML systems engineer in Tokyo working on optimizer numerics, LLM agent tooling, and reproducible edge AI benchmarks."
 weight = 2
 template = "section.html"
 sort_by = "none"

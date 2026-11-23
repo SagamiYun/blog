@@ -1,6 +1,6 @@
 +++
 title = "A shipped exit rule picks good steps — and still costs answers"
-description = "A recurrent-depth language model ships six ways to stop early. Measuring one of them at its own default: it selects better stopping points than chance, and on one task it still loses accuracy on the answers. Both are true, and separating them needed two different experiments."
+description = "Pre-registered evaluation of a recurrent-depth LLM's default early-exit rule: it picks better stopping steps than chance yet still drops accuracy."
 date = 2026-09-09
 authors = ["Kit Kyo · A2O Labs"]
 
@@ -292,3 +292,7 @@ The thing I got wrong twice was smaller and more ordinary: I compared two quanti
 looking at whether their separate error bars overlapped, when they were measured on the
 same items and wanted a paired test. It reversed one conclusion and softened another. It is
 the least interesting mistake in this post and the one I expect to make again.
+
+---
+
+*Related notes: [demystifying weight-space surgery on recurrent-depth models](/blog/weight-space-surgery-demystified/) and the same pre-registered falsification style in [the Adam epsilon wall and replay](/blog/adam-epsilon-wall-and-replay/).*

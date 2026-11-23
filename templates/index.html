@@ -1,11 +1,50 @@
 {% extends "base.html" %}
 
+{% block head %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": {{ (config.base_url ~ "/#website") | json_encode | safe }},
+      "url": {{ (config.base_url ~ "/") | json_encode | safe }},
+      "name": {{ config.title | json_encode | safe }},
+      "description": {{ meta_desc | json_encode | safe }},
+      "inLanguage": {{ config.default_language | json_encode | safe }},
+      "publisher": { "@id": {{ (config.base_url ~ "/#person") | json_encode | safe }} }
+    },
+    {
+      "@type": "Person",
+      "@id": {{ (config.base_url ~ "/#person") | json_encode | safe }},
+      "name": {{ config.author | json_encode | safe }},
+      "url": {{ (config.base_url ~ "/about/") | json_encode | safe }},
+      "sameAs": [
+        {%- set_global first_sa = true -%}
+        {%- for s in config.extra.socials | default(value=[]) -%}
+          {%- if not first_sa %}, {% endif -%}{{ s.url | json_encode | safe }}
+          {%- set_global first_sa = false -%}
+        {%- endfor -%}
+        {%- for m in config.extra.main_menu | default(value=[]) -%}
+          {%- if m.name == "portal" and m.url is starting_with(pat="http") -%}
+            {%- if not first_sa %}, {% endif -%}{{ m.url | json_encode | safe }}
+            {%- set_global first_sa = false -%}
+          {%- endif -%}
+        {%- endfor -%}
+      ]
+    }
+  ]
+}
+</script>
+{% endblock head %}
+
 {% block main %}
-{% if section.content %}
 <header class="content framed">
+    <h1 class="page-title">{{ config.title }}</h1>
+    {% if section.content %}
     {{ section.content | safe }}
+    {% endif %}
 </header>
-{% endif %}
 
 {% if paginator is defined %}
     {% set posts = paginator.pages %}

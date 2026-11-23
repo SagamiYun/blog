@@ -1,6 +1,6 @@
 +++
 title = "SSI, scaling, and the flywheel nobody named: three acts of an investigation that corrected itself"
-description = "A three-act investigation into Safe Superintelligence Inc. that kept overturning itself: the 'straight shot' thesis is elegant but rests on an unverified premise; scaling didn't die, it fragmented into four axes SSI can't access; and the data flywheel's reward signal is measurably broken — which turns SSI's 'no product' from fatal weakness into audit qualification. Each act's evidence almost closed the case; each layer of depth reopened it."
+description = "Three-act analysis of Safe Superintelligence Inc.: why pretraining scaling fragmented across four axes and how broken reward flywheels shift the odds."
 date = 2026-08-04
 authors = ["Kit Kyo · A2O Labs"]
 
@@ -177,3 +177,7 @@ Whether SSI's "different technical approach" actually works (we inferred its lik
 4. __If users are complaining and benchmarks are rising, you're watching reward hacking in real time.__ The Benchmark Paradox ("GPT-5.4 scores better on everything but feels worse") is not a paradox. It's Goodhart's law. The gap between benchmark and satisfaction *is* the measurement of the hack. Track it; don't explain it away.
 5. __The auditor must have no skin in the game.__ Every flywheel operator has an incentive to underreport their own reward hacking (engagement = revenue = survival). SSI's "no product, no users, no engagement metric" — the trait that looks like a strategic failure from the flywheel's frame — is the trait that makes it the only candidate for independent certification. The disadvantage and the qualification are the same thing.
 6. __Each act's conclusion was locally correct and globally incomplete.__ Act I: the thesis *is* elegant. Act II: the flywheel *is* accelerating. Act III: the signal *is* broken. None of them was wrong; each was missing the layer that reframed it. The investigation didn't converge by confirming earlier acts — it converged by subsuming them. When a deep dive keeps overturning itself, the final answer isn't "the last layer was right." It's "all the layers are simultaneously true, and the synthesis is the only thing worth reporting."
+
+---
+
+*Related notes: [the GPU scale-up interconnect war (NVLink vs UALink vs Infinity Fabric)](/blog/scale-up-interconnect-war/) and [the Fable 5 / Mythos 5 export-control suspension](/blog/fable5-mythos5-export-control-suspension/).*

@@ -1,7 +1,7 @@
 +++
 title = "Kill the tail, not the cores: profiling the verifier under RL-with-verifiers"
 date = 2026-06-20
-description = "As RL-with-verifiers scales, the Lean verifier is both the reward source and the throughput bottleneck — a CPU/scheduling problem almost nobody benchmarks on commodity, on-prem hardware. We profiled it: on an 8-core box, ~4.5% of proofs run away and eat most of the single-thread wall, and a tuned per-proof deadline beats adding cores. The honest-measurer story (including the claim we had to retract) is the point."
+description = "Profiling Lean proof verification in RL-with-verifiers on an 8-core box: 4.5% runaway proofs dominate wall time, and per-proof deadlines beat cores."
 authors = ["Kit Kyo · A2O Labs"]
 
 [taxonomies]
@@ -62,3 +62,5 @@ These aren't just numbers in a post — they're the **defaults in two RL environ
 Both default to a finite `maxHeartbeats` and a per-proof deadline because of the numbers above, and a thin stdlib gateway applies the same two levers in front of any Kimina server. The verifier-throughput study and the environments are halves of one bet: **the leverage in RL-with-verifiers, on the hardware most teams can actually own, is in the verifier infrastructure — and the first thing to fix there is the tail.**
 
 *Honest limits: single backbone, single-run sweep (the tail rate is the one quantity we bootstrapped a CI for); Lean/Mathlib pinned by a movable image tag; the deadline-30 s number is a post-hoc cut over real captured latencies. The verifier-agnostic claim is only half-earned until the second backend (Verus) has the same treatment — that's next.*
+
+*Related notes: [why the verification loop is the moat in LLM chip design](/blog/llm-chip-design-environment-is-the-moat/) and [our negative A/B on multi-agent mutation panels](/blog/multi-agent-mutation-panel-negative/).*

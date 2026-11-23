@@ -1,7 +1,7 @@
 +++
 title = "The Scale-Up Interconnect War: NVLink vs UALink vs Infinity Fabric (2025–2027)"
 date = 2026-06-13
-description = "A research note on the GPU scale-up interconnect battle — why NVSwitch's non-blocking all-to-all is NVIDIA's real moat, where the open UALink camp and AMD's Infinity Fabric actually stand, and when the fabric becomes the binding constraint on LLM training."
+description = "Technical breakdown of NVLink NVSwitch, UALink, and AMD Infinity Fabric (2025-2027), and when scale-up fabric bottlenecks frontier LLM training."
 authors = ["Kit Kyo · A2O Labs"]
 
 [taxonomies]
@@ -82,3 +82,5 @@ For the practitioner, the takeaway is sharper than the horse race: **profile you
 ---
 
 *Two claims were refuted and excluded from this note (the "software-not-hardware" framing of AMD's gap, and a specific Rubin die-counting breakdown). Ethernet-for-scale-up (Ultra Ethernet / Broadcom's Scale-Up Ethernet) is a real fourth front that no verified claim in this pass could pin down — a deliberate gap, not an omission.*
+
+*Related notes: [scaling fragmentation and reward flywheels in the SSI investigation](/blog/ssi-investigation/) and [the Fable 5 / Mythos 5 export-control suspension](/blog/fable5-mythos5-export-control-suspension/).*

@@ -1,6 +1,6 @@
 +++
 title = "Breaking Precision Walls in First-, Second-, and Zeroth-Order Optimizers: A Field Guide to Setting One Constant in Advance"
-description = "Why the denominator constant eps in Adam, Shampoo, SOAP, and zeroth-order optimizers sets a sharp precision wall on rare power-law directions -- and how one constant set before step 1 breaks it across 68 first- and second-order walls and 88 zeroth-order walls."
+description = "Field guide to setting the denominator constant in Adam, Shampoo, SOAP, and zeroth-order optimizers before step 1 to break rare-mode walls."
 date = 2026-11-09
 authors = ["Kit Kyo · A2O Labs"]
 
@@ -8,6 +8,7 @@ authors = ["Kit Kyo · A2O Labs"]
 tags = ["optimization", "adam", "shampoo", "zeroth-order", "numerics", "pre-registration", "paper"]
 
 [extra]
+math = true
 show_author = true
 +++
 
@@ -305,7 +306,7 @@ For each value of $s$ on a grid, we take the median (and mean) of $e(s)$ across 
 
 ---
 
-## 2. Wall One (First Order, Adam): Flip Oscillation at $L = 38$ and the Rule $c = \eta h\_{\max} / 36$
+## 2. Wall One (First Order, Adam): Flip Oscillation at L = 38 and the Rule c = η·h_max / 36
 
 In [our earlier post on the Adam epsilon wall](/blog/adam-epsilon-wall-and-replay/), we looked at what happens when a weak coordinate's gradient drops below $\varepsilon$ on a diagonal problem. Adam divides the first-moment estimate $\hat{m}$ by $\sqrt{\hat{v}} + \varepsilon$. Writing $c$ for the effective denominator constant ($c = \varepsilon$ in Adam, $c = \sqrt{\varepsilon}$ in ungrafted Shampoo, or $c = \varepsilon\_g$ in Adam-grafted Shampoo), once a weak direction's root-mean-square gradient $\sqrt{\hat{v}}$ falls well below $c$, adaptive normalization on that direction switches off. The update quietly turns into fixed-step momentum gradient descent with effective step size $\eta / c$ (Everett et al., 2024; Sabanayagam et al., 2026).
 
@@ -385,7 +386,7 @@ We committed forecasts for this rule and tested it in advance on two larger unse
 
 ---
 
-## 3. Wall Two (Second Order, Shampoo and Grafting): Three Faceplants and $\varepsilon\_g = \sqrt{\varepsilon}$
+## 3. Wall Two (Second Order, Shampoo and Grafting): Three Faceplants and ε_g = √ε
 
 Turns out, we guessed wrong three times in a row before we wrote down the denominator. Before we looked at the matrix root in the denominator, we spent a week betting on preconditioner geometry -- Kronecker eigenbases, block-diagonal structure, and population variance reduction. All three intuitions faceplanted on their pre-committed test runs:
 
@@ -403,7 +404,7 @@ You can see this even more clearly in **grafting** (Agarwal et al., 2020), the s
 
 ---
 
-## 4. Wall Three (Zeroth Order, Sign-Vector Adam): Scalar Collapse, $\varepsilon^\ast$, and the Two-Stage $\mu^2$ Floor
+## 4. Wall Three (Zeroth Order, Sign-Vector Adam): Scalar Collapse, ε*, and the Two-Stage μ² Floor
 
 Now switch to two-point zeroth-order optimization (Malladi et al., 2023), where you cannot backpropagate and instead estimate gradients from forward passes along a single Rademacher sign vector $z \in \\{\pm 1\\}^{VD}$ per step: $\hat{g} = a\\,z$ with scalar directional finite difference $a = (\mathcal{L}(\theta + \mu z) - \mathcal{L}(\theta - \mu z)) / (2\mu)$.
 
@@ -595,7 +596,7 @@ If you read our earlier notes on [demystifying weight-space surgery](/blog/weigh
 3. **Report median and mean together, and pair first against last crossings.** On Shampoo grafting, one seed's excursion separated mean from median; on recrossing curves, pairing the rule's first crossing against the default's last crossing guarantees that definition choices never tilt the comparison in favor of the rule.
 4. **Keep the failed hypotheses and negative regimes in the paper.** The SOAP eigenbasis drop ($-0.7605$), the block-truncation wash ($0.1789$), the Evolution Strategies schedule confound ($-0.1676$), the cosine schedule reversal, the logistic stability saturation, and the minibatch noise floor are not embarrassments to sweep into an appendix -- they are the exact boundaries that tell an engineer when to touch `eps` and when to leave it alone.
 
-Read across all three papers ([Part I](https://arxiv.org/abs/2610.40485), [Part II](https://arxiv.org/abs/2611.01868), and [Part III](https://arxiv.org/abs/2611.10730)), the takeaway for day-to-day training is simple. Whenever a problem has a heavy power-law tail, the denominator constant is not a passive safeguard against dividing by zero on step 1. It is a structural hyperparameter that sets the effective step size on rare directions, governs whether the strongest mode crosses its period-two stability limit, rescales through the matrix root in Kronecker preconditioners, and controls whether a scalar zeroth-order normalizer locks onto a positive noise floor. Write down which term dominates the denominator in your regime before step 1, check the stability ceiling on the head and the decay rate on the tail, and you can predict -- and move -- the precision wall in advance, without running a single post-hoc hyperparameter sweep on the test problem.
+Read across all three papers (collected with full abstracts on the [Papers](/paper/) page: [Part I](https://arxiv.org/abs/2610.40485), [Part II](https://arxiv.org/abs/2611.01868), and [Part III](https://arxiv.org/abs/2611.10730)), the takeaway for day-to-day training is simple. Whenever a problem has a heavy power-law tail, the denominator constant is not a passive safeguard against dividing by zero on step 1. It is a structural hyperparameter that sets the effective step size on rare directions, governs whether the strongest mode crosses its period-two stability limit, rescales through the matrix root in Kronecker preconditioners, and controls whether a scalar zeroth-order normalizer locks onto a positive noise floor. Write down which term dominates the denominator in your regime before step 1, check the stability ceiling on the head and the decay rate on the tail, and you can predict -- and move -- the precision wall in advance, without running a single post-hoc hyperparameter sweep on the test problem.
 
 *P.S. Hat tip to Shampoo and grafting pioneer [Rohan Anil (`@_arohan_`)](https://x.com/_arohan_) -- for the little tip that started all of this in the first place, for the Kronecker preconditioner and grafting papers that made the matrix-root denominator story possible, and for showing with his own interactive write-ups that a technical post is much more fun when the reader can actually turn the knobs and poke at the little details.* 🫡
 
