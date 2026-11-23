@@ -39,12 +39,11 @@
 {% endblock head %}
 
 {% block main %}
+{% if section.content %}
 <header class="content framed">
-    <h1 class="page-title">{{ config.title }}</h1>
-    {% if section.content %}
     {{ section.content | safe }}
-    {% endif %}
 </header>
+{% endif %}
 
 {% if paginator is defined %}
     {% set posts = paginator.pages %}
