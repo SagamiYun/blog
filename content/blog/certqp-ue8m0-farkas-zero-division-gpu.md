@@ -32,11 +32,11 @@ Without that Higham box-support envelope around $\hat{w}$, our boundary mutant f
 
 ## 2. Exact `UE8M0` Exponent Shifts and Three-FMA Reciprocals
 
-Why divide by $\|c\_m\|\_2^2$ at all when IEEE-754 `float32` already stores exponents in bits `30..23`? Borrowing the E8M0 shared-exponent format from OCP Microscaling (`MX`), we read the unbiased base-2 ceiling exponent $\lceil \log\_2 s\_m \rceil$ directly from raw bits of $s\_m = \|c\_m\|\_2^2$ ($s\_m > 10^{-33}$ guard):
+Why divide by $\lVert c\_m \rVert\_2^2$ at all when IEEE-754 `float32` already stores exponents in bits `30..23`? Borrowing the E8M0 shared-exponent format from OCP Microscaling (`MX`), we read the unbiased base-2 ceiling exponent $\lceil \log\_2 s\_m \rceil$ directly from raw bits of $s\_m = \lVert c\_m \rVert\_2^2$ ($s\_m > 10^{-33}$ guard):
 
 $$e\_m = \operatorname{clip}(\lceil \log\_2 s\_m \rceil, -60, 60), \qquad k\_m = \lfloor (e\_m + 1)/2 \rfloor, \qquad \sigma\_m = 2^{-k\_m}.$$
 
-We materialize $\sigma\_m$ via integer bit-shift `(127 - k_m) << 23` and `bitcast` back to `float32`. Multiplying row $m$ by $\sigma\_m$ leaves every mantissa bit untouched (`0` rounding error) and pins the rescaled squared norm $\tilde{s}\_m = \|\tilde{c}\_m\|\_2^2$ inside $(0.25, 1.0]$ for all normal row scales $s\_m \in (2^{-62}, 2^{60}]$.
+We materialize $\sigma\_m$ via integer bit-shift `(127 - k_m) << 23` and `bitcast` back to `float32`. Multiplying row $m$ by $\sigma\_m$ leaves every mantissa bit untouched (`0` rounding error) and pins the rescaled squared norm $\tilde{s}\_m = \lVert \tilde{c}\_m \rVert\_2^2$ inside $(0.25, 1.0]$ for all normal row scales $s\_m \in (2^{-62}, 2^{60}]$.
 
 Then we replace the residual division with three pure-FMA Newton–Schulz iterations initialized from $y\_0 = 2^{-\lceil \log\_2 \tilde{s}\_m \rceil}$:
 
@@ -67,7 +67,7 @@ Across our compiled 8,718-line offline and 8,713-line production AMDGCN assembly
 
 Inside one wave-32 Triton block (`BLOCK_N=2`, `num_warps=1`, TF32 disabled via `allow_tf32=False`), each instance runs two division-free passes under the static dimension contract $M \le 16, d \le 8$:
 
-1. **Gradient-restarted dual Dykstra-FISTA (`6` or `10` steps):** Sweeps compacted active rows ($\|A\_{\ge,m}\|\_2^2 > 10^{-16}$) against outer-tightened bounds $r\_{\text{primal}} = r\_{\text{raw}} + \varepsilon\_{\text{form}}$. Whenever $(y - \lambda\_{\text{new}})^\top (\lambda\_{\text{new}} - \lambda) > 0$, FISTA momentum resets to zero. Adaptive restart drops the 1,000-corridor rank-1 stall rate from **52.9%** down to **0.0%**.
+1. **Gradient-restarted dual Dykstra-FISTA (`6` or `10` steps):** Sweeps compacted active rows ($\lVert A\_{\ge,m} \rVert\_2^2 > 10^{-16}$) against outer-tightened bounds $r\_{\text{primal}} = r\_{\text{raw}} + \varepsilon\_{\text{form}}$. Whenever $(y - \lambda\_{\text{new}})^\top (\lambda\_{\text{new}} - \lambda) > 0$, FISTA momentum resets to zero. Adaptive restart drops the 1,000-corridor rank-1 stall rate from **52.9%** down to **0.0%**.
 2. **Three-slot FIFO box L-BFGS (`10` or `22` steps):** Minimizes a buffered quadratic hinge penalty over $[\underline{u}, \overline{u}]$ with active-box masking and Barzilai–Borwein scaling. A two-point feasible chord secant search computes step lengths via the same 3-FMA Newton–Schulz reciprocals.
 
 All six dual candidates $\lambda^{(1\dots 6)} \ge 0$ (final iterates, velocity differences, and tail averages) go through our **two-stage Higham box-constrained Farkas verifier**. Using $\bar{\gamma}\_{16} = 1.25 \times 10^{-6}$, $m\_{\text{box}} = \max(|\underline{u}|, |\overline{u}|)$, $4 u\_{\text{mach}} = 2^{-22}$, and subnormal floor $\eta\_{\text{sub}} = 10^{-12}$, we form Pass-1 bounds $\hat{w} = \operatorname{fl}(C^\top \lambda)$, $\hat{a} = \operatorname{fl}(|C|^\top \lambda)$ and Pass-2 support error:
@@ -82,29 +82,29 @@ Across the 40,000 benchmark polytopes and 8,000 extreme boundary stress cases (i
 
 Benchmark numbers only hold weight if they survive closed-loop physics with no fallback cherry-picking. Below are **all three** CertQP variants across all 150 clean `GPUDrive` scenes per track (`81,000` steps audited against FP64 `HiGHS`). We compare them against the prior `CorridorFlow-AD` shields using our zero-division shield wrapper (with formal benchmark ledgers left untouched):
 
-### Track 1: `idm_reactive` (150 scenes, 0.0% exclusion)
+### Track 1: `idm_reactive` (150 scenes, 0.0% exclusion, B = 1; GPU / Host latency in ms)
 
-| Method (`Fallback`) | Coll+Off | Coll | Offroad | Progress | Stall | Feas TO | GPU Ev (`B=1`, ms) | Host E2E (`B=1`, ms) |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `Expert Log Floor` | 8.67% | 7.33% | 1.33% | 100.00% | 0.00% | -- | -- | -- |
-| `Unshielded Nominal` | 32.00% | 16.67% | 20.00% | 92.68% | 3.33% | -- | -- | -- |
-| `Dykstra16` (`Brace`) | 22.67% | 8.00% | 18.00% | 90.65% | 4.00% | -- | -- | 0.2173 |
-| Prior Certified Corridor (`Brace`) | 10.67% | 6.00% | 6.00% | 91.27% | 4.67% | -- | -- | 0.3949 |
-| `CertQP-16` (`Brace=True`) | 11.33% | 7.33% | 5.33% | 90.86% | 4.00% | **0.0%** | 0.0649 | 0.4538 |
-| `CertQP-32` (`Brace=True`) | 11.33% | 7.33% | 5.33% | 90.85% | 4.00% | **0.0%** | 0.0853 | 0.4831 |
-| `CertQP-32-MinPenOnly` (`Brace=False`) | 10.00% | 7.33% | 4.00% | 90.81% | 4.00% | **0.0%** | 0.1166 | 0.5701 |
+| Arm (Policy) | Coll+Off | Coll | Off | Prog | Stall | TO | GPU / Host |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Expert floor | 8.67% | 7.33% | 1.33% | 100.00% | 0.00% | -- | -- |
+| Unshielded | 32.00% | 16.67% | 20.00% | 92.68% | 3.33% | -- | -- |
+| Dykstra-16 (Brace) | 22.67% | 8.00% | 18.00% | 90.65% | 4.00% | -- | -- / 0.2173 |
+| Prior (Brace) | 10.67% | 6.00% | 6.00% | 91.27% | 4.67% | -- | -- / 0.3949 |
+| CertQP-16 (Brace) | 11.33% | 7.33% | 5.33% | 90.86% | 4.00% | **0.0%** | 0.0649 / 0.4538 |
+| CertQP-32 (Brace) | 11.33% | 7.33% | 5.33% | 90.85% | 4.00% | **0.0%** | 0.0853 / 0.4831 |
+| CertQP-32 (MinPen) | 10.00% | 7.33% | 4.00% | 90.81% | 4.00% | **0.0%** | 0.1166 / 0.5701 |
 
-### Track 2: `log_playback` (150 scenes, 0.0% exclusion)
+### Track 2: `log_playback` (150 scenes, 0.0% exclusion, B = 1; GPU / Host latency in ms)
 
-| Method (`Fallback`) | Coll+Off | Coll | Offroad | Progress | Stall | Feas TO | GPU Ev (`B=1`, ms) | Host E2E (`B=1`, ms) |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `Expert Log Floor` | 3.33% | 2.00% | 1.33% | 100.00% | 0.00% | -- | -- | -- |
-| `Unshielded Nominal` | 40.00% | 26.00% | 20.67% | 94.07% | 0.67% | -- | -- | -- |
-| `Dykstra16` (`Brace`) | 30.00% | 17.33% | 19.33% | 91.45% | 4.67% | -- | -- | 0.2182 |
-| Prior Certified Corridor (`Brace`) | 20.67% | 18.67% | 5.33% | 92.64% | 2.00% | -- | -- | 0.3910 |
-| `CertQP-16` (`Brace=True`) | 20.00% | 17.33% | 6.67% | 91.91% | 2.67% | **0.0%** | 0.0642 | 0.4499 |
-| `CertQP-32` (`Brace=True`) | 21.33% | 18.00% | 7.33% | 91.92% | 2.67% | **0.0%** | 0.0851 | 0.4809 |
-| `CertQP-32-MinPenOnly` (`Brace=False`) | 21.33% | 18.67% | 5.33% | 92.01% | 3.33% | **0.0%** | 0.1140 | 0.5448 |
+| Arm (Policy) | Coll+Off | Coll | Off | Prog | Stall | TO | GPU / Host |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Expert floor | 3.33% | 2.00% | 1.33% | 100.00% | 0.00% | -- | -- |
+| Unshielded | 40.00% | 26.00% | 20.67% | 94.07% | 0.67% | -- | -- |
+| Dykstra-16 (Brace) | 30.00% | 17.33% | 19.33% | 91.45% | 4.67% | -- | -- / 0.2182 |
+| Prior (Brace) | 20.67% | 18.67% | 5.33% | 92.64% | 2.00% | -- | -- / 0.3910 |
+| CertQP-16 (Brace) | 20.00% | 17.33% | 6.67% | 91.91% | 2.67% | **0.0%** | 0.0642 / 0.4499 |
+| CertQP-32 (Brace) | 21.33% | 18.00% | 7.33% | 91.92% | 2.67% | **0.0%** | 0.0851 / 0.4809 |
+| CertQP-32 (MinPen) | 21.33% | 18.67% | 5.33% | 92.01% | 3.33% | **0.0%** | 0.1140 / 0.5448 |
 
 Two trade-offs show up right away in these tables. First, no single fallback rule dominates both tracks on task metrics alone. With emergency braking enabled (`Brace=True`), `CertQP-16` lowers `log_playback` `Coll+Off` to **20.00%** versus **20.67%** prior (`Coll` **17.33%** vs **18.67%**, `Offroad` **6.67%** vs **5.33%**). That improvement carries a **-0.73 pp progress cost** (**91.91%** vs **92.64%**). Disabling emergency braking (`MinPenOnly`, `Brace=False`) reaches **10.00%** `Coll+Off` and **4.00%** `Offroad` on `idm_reactive` (`Stall` **4.00%** vs **4.67%**), while logging **21.33%** on `log_playback`. Across all 81,000 steps of all three arms, `HiGHS` FP64 confirms **0 false negatives**, **0 single-facet/Farkas false positives**, and **0.0% feasible timeouts** (`100.0%` multi-facet Farkas recall on `CertQP-16/32`, `99.7118%` on `MinPenOnly`).
 
