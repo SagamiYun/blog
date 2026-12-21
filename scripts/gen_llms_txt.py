@@ -18,6 +18,8 @@ CLUSTER_ORDER = [
     (
         "Selected Articles — Optimizer Numerics & Precision Walls",
         [
+            "zipsr-adamw-v020-single-gpu-rl-and-50b-paging",
+            "zipsr-adamw-deleting-fp32-master-copy",
             "breaking-precision-walls-field-guide",
             "adam-epsilon-wall-and-replay",
             "flat-where-the-data-isnt",
@@ -38,6 +40,7 @@ CLUSTER_ORDER = [
     (
         "Selected Articles — AI Systems, Hardware & Policy",
         [
+            "certqp-ue8m0-farkas-zero-division-gpu",
             "llm-chip-design-environment-is-the-moat",
             "scale-up-interconnect-war",
             "ssi-investigation",

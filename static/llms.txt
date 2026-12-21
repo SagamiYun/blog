@@ -19,6 +19,8 @@
 
 ## Selected Articles — Optimizer Numerics & Precision Walls
 
+- [24 Hours From v0.1.0 to v0.2.0: Single-GPU RLVR, 2.52x ROCm Comeback, and 50B Host Paging](https://blog.sagamiyun.me/blog/zipsr-adamw-v020-single-gpu-rl-and-50b-paging/): One-day engineering log for ZipSRAdamW v0.1.1 through v0.2.0: 2.52x RX 7800 XT ROCm comeback, 0 B GPU HostPolyakEMA (-5.38 LAMBADA PPL), 1.97 ms vLLM/SGLang BF16 RLVR sync, BS=1..64 crossover (+31.6%), and MegaTrain-orthogonal 15B OOM to 50B host paging.
+- [Deleting the FP32 Master Copy: 3.10 B/p, 2.68x Faster Steps, and Full-Param 6.74B Inside 17.8 GiB](https://blog.sagamiyun.me/blog/zipsr-adamw-deleting-fp32-master-copy/): ZipSRAdamW v0.1.0 deletes the 4.0 B/p FP32 master copy in pure Triton: 3.10-3.23 B/p persistent, 2.68x faster than fused AdamW at 3.48B on SM120, and full-param 6.74B in 17.79 GiB reserved VRAM.
 - [Breaking Precision Walls in First-, Second-, and Zeroth-Order Optimizers: A Field Guide to Setting One Constant in Advance](https://blog.sagamiyun.me/blog/breaking-precision-walls-field-guide/): Field guide to setting the denominator constant in Adam, Shampoo, SOAP, and zeroth-order optimizers before step 1 to break rare-mode walls.
 - [The ε in Adam: a wall you can predict, a row you can't replay](https://blog.sagamiyun.me/blog/adam-epsilon-wall-and-replay/): How Adam's eps constant creates a predictable precision wall on rare directions and why fixed-trajectory replay misses rare-token updates by 10x.
 - [Flat where the data isn't](https://blog.sagamiyun.me/blog/flat-where-the-data-isnt/): How to diagnose flat unmeasured directions where no optimizer fix helps, why a data intervention was retracted, and when curvature rules out solvers.
@@ -35,6 +37,7 @@
 
 ## Selected Articles — AI Systems, Hardware & Policy
 
+- [Zero Divisions to AMDGCN: UE8M0 Preconditioning and Box-Constrained Farkas Proofs](https://blog.sagamiyun.me/blog/certqp-ue8m0-farkas-zero-division-gpu/): Removing every division from a polytope safety-filter QP down to 8,713-line AMDGCN assembly with UE8M0 bit-shifts, 3-FMA Newton-Schulz, and Higham Farkas certificates: 0.185% timeouts, 0.0% FP, 0.0582 ms GPU.
 - [The moat in LLM chip design isn't the model — it's the environment](https://blog.sagamiyun.me/blog/llm-chip-design-environment-is-the-moat/): Why agentic RTL and Verilog generation wins come from the verification loop, not model size—including how a 7B model beats 671B on RTLLM.
 - [The Scale-Up Interconnect War: NVLink vs UALink vs Infinity Fabric (2025–2027)](https://blog.sagamiyun.me/blog/scale-up-interconnect-war/): Technical breakdown of NVLink NVSwitch, UALink, and AMD Infinity Fabric (2025-2027), and when scale-up fabric bottlenecks frontier LLM training.
 - [SSI, scaling, and the flywheel nobody named: three acts of an investigation that corrected itself](https://blog.sagamiyun.me/blog/ssi-investigation/): Three-act analysis of Safe Superintelligence Inc.: why pretraining scaling fragmented across four axes and how broken reward flywheels shift the odds.

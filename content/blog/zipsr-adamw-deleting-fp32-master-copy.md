@@ -18,7 +18,10 @@ The optimizer state stopped being the final wall. On a 6.74B Llama model, fused 
 
 We built **ZipSRAdamW v0.1.0** (`v3.1` Triton kernel, Schema v2) to delete that 4.0 B/p anchor cleanly. It ships as pure Python plus Triton with zero C++ build extensions. The final wheel passed verification across NVIDIA Blackwell SM120, A100 SM80, dual Tesla T4 NCCL, and AMD RX 7800 XT ROCm 6.4. Every single number below comes straight from those locked logs.
 
-**Release links:** [GitHub (`a2o-labs/zipsr-adamw`)](https://github.com/a2o-labs/zipsr-adamw) · [Release `v0.1.0` (wheel + videos)](https://github.com/a2o-labs/zipsr-adamw/releases/tag/v0.1.0) · [Paper PDF (`v1r2`, 13 pp)](https://github.com/a2o-labs/zipsr-adamw/releases/download/v0.1.0/zipsr_adamw_v1r2_paper.pdf) · [45s Video (1440p60)](https://github.com/a2o-labs/zipsr-adamw/releases/download/v0.1.0/zipsr_adamw_launch_1440p60.mp4)
+**Release links:** [GitHub (`a2o-labs/zipsr-adamw`)](https://github.com/a2o-labs/zipsr-adamw) · [PyPI (`zipsr-adamw`)](https://pypi.org/project/zipsr-adamw/) · [Release `v0.1.0` (wheel + videos)](https://github.com/a2o-labs/zipsr-adamw/releases/tag/v0.1.0) · [Paper PDF (`v1r2`, 13 pp)](https://github.com/a2o-labs/zipsr-adamw/releases/download/v0.1.0/zipsr_adamw_v1r2_paper.pdf) · [45s Video (1440p60)](https://github.com/a2o-labs/zipsr-adamw/releases/download/v0.1.0/zipsr_adamw_launch_1440p60.mp4)
+
+> [!NOTE]
+> **24-hour update (`2026-12-21`):** Read [24 Hours From v0.1.0 to v0.2.0: Single-GPU RLVR, 2.52x ROCm Comeback, and 50B Host Paging](/blog/zipsr-adamw-v020-single-gpu-rl-and-50b-paging/). `v0.1.1` fixed the RX 7800 XT ROCm Wave64 slowdown (`0.78x -> 2.52x`), `v0.1.3` added `0 B` GPU `HostPolyakEMA` (`LAMBADA PPL 120.53 -> 115.15`) and the `BS=1..64` crossover, and `v0.2.0` adds `1.97 ms` RLVR weight sync, MegaTrain-orthogonal `50B` host paging, dual-paged MoE, `zipsr-convert`, and 3-byte Muon.
 
 ## 1. Where Competing 4-Bit Optimizers Stop
 
