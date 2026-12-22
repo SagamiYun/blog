@@ -10,6 +10,17 @@ transparent = false
 math = true
 
 [[extra.papers]]
+title = 'ZipSRAdamW: Masterless 4-Bit AdamW via Emb32/LN32 Protection, Zero-Division Preconditioner-Space Stochastic Rounding, and Single-Pass Fused Triton Kernels'
+url = "https://arxiv.org/abs/2612.32866"
+companion_path = "blog/zipsr-adamw-deleting-fp32-master-copy"
+companion_label = "Engineering deep dive"
+summary = '''Most 4-bit AdamW optimizers compress optimizer states from 8.0 to roughly 1.00 or 0.51 bytes per parameter (B/p), yet keep a full 4.0 B/p FP32 master weight copy beside them. Persistent memory therefore stalls near 4.51–5.52 B/p, blocking multi-billion full-parameter training on consumer GPUs. We present ZipSRAdamW (wheel v0.1.0, Triton v3.1 kernel, Schema v2), a pure Python and Triton optimizer that eliminates the FP32 master copy across dense 2D blocks while preserving full elementwise second moments. It runs natively on NVIDIA CUDA (SM75/SM80/SM120) and AMD ROCm 6.4 with zero C++ build extensions.
+
+ZipSRAdamW combines four mechanisms. First, Emb32/LN32 allocation retains sparse embeddings and 1D norm scales in FP32 while applying unbiased bit-level BF16 stochastic rounding (SR) to 2D weights, yielding 3.10–3.70 B/p persistent storage (2.04–2.63 B/p weights plus 1.06 B/p block-128 NF4/Dyn4 state; 3.10 B/p at 6.74B). Second, algebraic zero-division preconditioner-space Dyn4 SR with L1-cached codebooks yields 0 mismatches over 100,000 elements and 0 register spills using Philox-7 RNG (NF4 first moments default to RTN). Third, dot-segment 2D-only Cautious masking protects untied lm_head layers. Fourth, optional step-in-backward and pinned CPU offload pair with zero-graph-break chunked cross-entropy.
+
+On NVIDIA RTX PRO 6000 Blackwell Server Edition (SM120), pure opt.step() beats fused FP32 AdamW across the full 124M–3.48B ladder (1.65$\times$–2.68$\times$) and beats torchao 4-bit by 4.73$\times$–14.3$\times$ up to 6.74B (where fused AdamW OOMs 96 GB). On A100 SM80, crossover reaches 1.43$\times$ (1.42B) and 1.44$\times$ (3.48B). On a single consumer-class 24 GB budget, 3.48B runs directly in auto_bypass (17.80 GiB reserved), while 6.74B fits from step 0 through steady state via CPUOffloadZipSR plus step-in-backward (16.76 GiB allocated, 17.791 GiB reserved, 8.07 GB pinned host). In a tight unclipped $g_a=1$, mbs=1 step-in-backward bound, 3.48B hits 14.29 GiB (A100) and 14.52 GiB (SM120). A zero-confounder SM120 $2\times 2$ ablation isolates Cautious-2D's -0.0732 nat (124M, 8 arms) and -0.1259 nat (774M, 7 arms) gains from pure masterless 4-bit compression. ZipSR runs 4.16$\times$ faster than torchao+Emb32 and 15.94$\times$ faster than official nubank ZIP-SR at 774M. On RX 7800 XT ROCm 6.4, legacy Triton v2 beats fused AdamW (1.365$\times$/1.361$\times$), whereas the final OSS v3.1 wheel measures 0.779$\times$/0.825$\times$ due to Wave64 Philox-7 cost. A single-seed Qwen2.5-1.5B RLVR stability run fits in 10.68 GiB reserved VRAM with 0 nonfinite events.'''
+
+[[extra.papers]]
 title = 'Breaking Precision Walls in First-, Second-, and Zeroth-Order Optimizers: One Constant, Set in Advance'
 url = "https://arxiv.org/abs/2611.10730"
 companion_path = "blog/breaking-precision-walls-field-guide"
