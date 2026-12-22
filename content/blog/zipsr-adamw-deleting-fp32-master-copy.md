@@ -237,17 +237,22 @@ Both FP32+EMA and bnb8+EMA hit OOM on a 94.97 GiB card. Moving EDM2 EMA into pin
 
 ### 10.3 Robotics VLA: LeRobot DiffusionPolicy (76.07M, 94.57% Conv1d, RX 7800 XT ROCm 6.4)
 
-Trained on lerobot/pusht (MIT, lr=1e-4, 7,754 steps, bs=64, 50 physical gym-pusht rollouts per arm).
+Trained on lerobot/pusht (MIT, bs=64, 50 physical gym-pusht rollouts per arm, 8/8 arms complete, 0 nonfinite events across two learning rates).
 
-| Arm | Peak Alloc (MiB) | Opt State (MiB) | Success (n=50) | Avg Max Reward | Avg Sum Reward |
-|---|---:|---:|---:|---:|---:|
-| fp32_adamw | 2,276.17 | 580.34 | 2/50 (4%) | 0.6901 | 107.97 |
-| bf16_rtn | 1,779.25 | 290.17 | 0/50 (0%) | 0.2668 | 20.24 |
-| zipsr_bf16_int8_kahan | 1,796.86 | 153.12 | 2/50 (4%) | 0.6811 | 110.19 |
+| Regime | Arm | Peak Alloc (MiB) | Opt State (MiB) | Final MSE | Success (n=50) | Avg Max Reward | Avg Sum Reward |
+|---|---|---:|---:|---:|---:|---:|---:|
+| lr=1e-4 (7,754 steps) | fp32_adamw | 2,276.17 | 580.34 | 0.03115 | 2/50 (4%) | 0.6901 | 107.97 |
+| lr=1e-4 (7,754 steps) | bf16_rtn | 1,779.25 | 290.17 | 0.04568 | 0/50 (0%) | 0.2668 | 20.24 |
+| lr=1e-4 (7,754 steps) | zipsr_bf16_int8_kahan | 1,796.86 | 153.12 | 0.03209 | 2/50 (4%) | 0.6811 | 110.19 |
+| lr=1e-4 (7,754 steps) | zipsr_bf16_sr_noeco | 1,121.74 | 82.03 | 0.03191 | 1/50 (2%) | 0.6675 | 106.53 |
+| lr=2.5e-5 (4,652 steps) | fp32_adamw | 1,670.84 | 580.34 | 0.04482 | 1/50 (2%) | 0.2349 | 16.49 |
+| lr=2.5e-5 (4,652 steps) | bf16_rtn | 1,173.56 | 290.17 | 0.07757 | 0/50 (0%) | 0.1295 | 8.64 |
+| lr=2.5e-5 (4,652 steps) | zipsr_bf16_int8_kahan | 1,199.66 | 153.86 | 0.04574 | 0/50 (0%) | 0.2474 | 18.19 |
+| lr=2.5e-5 (4,652 steps) | zipsr_bf16_sr_noeco | 1,121.24 | 82.03 | 0.04567 | 0/50 (0%) | 0.2254 | 14.99 |
 
-ZipSR shrinks optimizer state **3.79x** (580.34 → 153.12 MiB), hits **0.6811 avg max reward** (98.7% of FP32 / 2.55x RTN), and edges FP32 on **avg sum reward (110.19 vs 107.97, 5.44x RTN)** with zero nonfinite events.
+BF16 RTN stalls at both learning rates (0.04568 / 0.07757 MSE). Pure stochastic rounding (sr_noeco) already breaks stiction at **7.07x smaller optimizer state (82.03 MiB)** and matches FP32 train MSE, while adding Kahan (+1 B/p) consistently edges rollouts at both learning rates (**110.19 vs 106.53** at 1e-4; **18.19 vs 14.99** at 2.5e-5, slightly above FP32 at 2.5e-5). Note that median step time is ~252 ms across all three BF16 arms (including bf16_rtn at 256.57 ms) versus ~129 ms FP32—ROCm 6.4 gfx1101 BF16 Conv1d kernel overhead, not optimizer overhead.
 
-*Open runs in progress:* remaining PushT arms (bf16_sr_noeco plus lr=2.5e-5) are still running on AMD RX 7800 XT and will be appended here when harvested.
+All planned v0.2.5 / P1 fair ablations across LLM, diffusion/flow matching, RLVR, and robotics VLA are now harvested and published.
 
 ### 10.4 Hardening & Dual-Hardware Checks in v0.2.5
 
