@@ -178,23 +178,24 @@ Both functional harnesses passed on the same GPU (LayerPagedZipSR: 3.0625 B/p, 3
 
 Large-vocabulary models (152k–262k tokens) expose a structural trade-off on embedding tables: full FP32 optimizer state burns huge VRAM, while naive 4-bit embedding state lags FP32 on rare-token tails. In v0.2.2, we added `row_v_fp32_m_int8` (row-wise FP32 second moment plus block-128 INT8 momentum: 1.032 B/p vocab state on Gemma-4 vs 1.063 B/p 4-bit and 8.0 B/p FP32) and wired it into `preset="rlvr"`.
 
-On google/gemma-4-E2B-it (SM120, seed=42, 40 GRPO steps, batch_prompts=4, G=4, lr=5e-6, GSM8K dev_100 base 64.0%), all 7 matched-seed arms completed with 0 nonfinite events:
+On google/gemma-4-E2B-it (SM120, 40 GRPO steps, batch_prompts=4, G=4, lr=5e-6, GSM8K dev_100 base 64.0%), all 7 seed=42 arms plus 3 P1 fair-ablation / seed=43 follow-up arms completed with 0 nonfinite events:
 
-| Arm | GSM8K Final (Delta) | Opt State (GiB) | Eff B/p | Peak Resv (GiB) | opt.step (ms) |
-|---|---|---:|---:|---:|---:|
-| fp32_adamw_fused | 89.0% (+25.0 pp) | 34.486 | 12.000 | 93.746 | 89.79 |
-| ZipSR preset=rlvr (nocaut) | 85.0% (+21.0 pp) | 6.252 | 4.639 | 68.725 | 48.39 |
-| zipsr_kahan_v030 | 83.0% (+19.0 pp) | 6.330 | 4.657 | 74.582 | 45.55 |
-| zipsr_kahan_emb_rowv_m8 | 82.0% (+18.0 pp) | 6.252 | 4.639 | 66.750 | 50.33 |
-| zipsr_sr_emb_rowv_m8 | 80.0% (+16.0 pp) | 4.504 | 4.234 | 60.639 | 47.50 |
-| zipsr_adamw_v030 | 80.0% (+16.0 pp) | 4.582 | 4.252 | 73.273 | 42.61 |
-| bf16_rtn_adamw | 74.0% (+10.0 pp) | 34.486 | 10.000 | 71.168 | 225.10 |
+| Arm | Seed 42 | Seed 43 | 2-Seed Mean | Opt State (GiB) | Peak Alloc (GiB) | opt.step (ms) |
+|---|---:|---:|---:|---:|---:|---:|
+| fp32_adamw_fused | 89.0% | 82.0% | **85.5%** | 34.486 | 90.837 / 90.840 | 89.79 / 89.65 |
+| ZipSR preset=rlvr (nocaut) | 85.0% | **86.0%** | **85.5%** | **6.252** | **59.522 / 58.224** | **48.39 / 47.12** |
+| zipsr_kahan_4bit_emb_nocaut | 85.0% | — | — | 6.330 | 68.640 | 44.96 |
+| zipsr_kahan_v030 (4-bit, cautious) | 83.0% | — | — | 6.330 | 68.554 | 45.55 |
+| zipsr_kahan_emb_rowv_m8 | 82.0% | — | — | 6.252 | 58.221 | 50.33 |
+| zipsr_sr_emb_rowv_m8 | 80.0% | — | — | 4.504 | 59.522 | 47.50 |
+| zipsr_adamw_v030 | 80.0% | — | — | 4.582 | 66.810 | 42.61 |
+| bf16_rtn_adamw | 74.0% | — | — | 34.486 | 67.517 | 225.10 |
 
-The RLVR preset lands at **85.0% (+21.0 pp)** versus 89.0% FP32 AdamW and 74.0% BF16 RTN, cuts optimizer state **5.52x** (34.486 → 6.252 GiB), saves **25.02 GiB** peak reserved VRAM, and runs `opt.step()` **1.86x faster** (48.39 vs 89.79 ms).
+Across two matched seeds (42 and 43), ZipSR's RLVR preset ties FP32 fused AdamW **dead-even (85.5% vs 85.5% mean)**—FP32 led +4.0 pp on seed 42, while ZipSR led +4.0 pp on seed 43—while cutting optimizer state **5.52x** (34.486 → 6.252 GiB), dropping peak allocated VRAM **31.3–32.6 GiB**, and running `opt.step()` **1.86–1.90x faster**. The 4-bit embedding ablation with cautious disabled also hits **85.0%** on seed 42, confirming that disabling cautious drove the +2–3 pp RLVR jump while row-FP32 v_row + INT8 m still saves peak VRAM (~10.4 GiB lower) and stays safe past 2.14B vocab elements.
 
 **Honest miss — 124M 4,000-step LAMBADA OpenAI (n=5,153):** HostPolyakEMA with RMS-T (0 B GPU VRAM) drops perplexity sharply on both runs: with `emb_state_fp32=False` (warmup=200), raw **140.31 PPL** falls to **125.81 PPL** (1,155/5,153); with `row_v_fp32_m_int8` (1.0365 B/p emb state, warmup=100), raw **128.20 PPL** falls to **125.84 PPL** (1,176/5,153, FineWeb val 3.508962). Both still trail the legacy FP32 fused AdamW 4k anchor (**109.22 PPL**, 3.4911 val). We are not hiding that gap behind a macro average.
 
-On the supply-chain side, upstream commit c6c20a9 on main now runs **7/7 CI workflows green** with an **OpenSSF Scorecard of 6.3 / 10**.
+On the supply-chain side, a2o-labs/zipsr-adamw main (2402dfd, following P1 cleanup patch 48b6286 and CI fix c6c20a9) runs **6/6 push workflows green** with an **OpenSSF Scorecard of 6.3 / 10**.
 
 ## 10. v0.2.4 / v0.2.5: Full-Param Training, Small-Delta Export (Three Real Models)
 
@@ -207,12 +208,13 @@ Micro-batch bs=2, ga=2, seq_len=256, 40 steps, 4,205,751,296 trainable params (2
 | Arm | Peak Alloc / Resv (GiB) | Opt State (GiB) | Step Median (ms) | Target NLL | Forget Delta NLL |
 |---|---:|---:|---:|---:|---:|
 | fp32_adamw_full | 73.474 / 76.264 | 31.335 | 581.09 | 0.19990 | +1.65548 |
+| fp32_adamw_anchor + WiSE-FT (0.7) | 73.474 / 76.264 | 31.335 | 585.91 | 0.16393 | +0.49062 |
 | lora_r16 | 10.811 / 11.412 | 0.227 | 532.71 | 0.17538 | +0.95897 |
 | lora_r64 | 12.235 / 13.203 | 0.908 | 535.18 | 0.19076 | +1.54377 |
 | zipsr_full | 34.678 / 39.031 | 4.150 | 497.25 | 0.20890 | +1.18269 |
 | zipsr_low_forget_anchor + WiSE-FT (0.7) | 38.018 / 42.338 | 7.475 | 505.26 | 0.16807 | +0.54989 |
 
-Full-parameter ZipSR cuts peak allocation from **73.474 to 34.678 GiB**, shrinks optimizer state **7.55x** (4.150 GiB), and runs faster per step than LoRA r=16 (**497.25 ms vs 532.71 ms**). Adding HostAnchorW0 plus WiSE-FT (alpha=0.7) hits the best target NLL (**0.16807**) with **+0.54989 forget delta**—**1.74x less forgetting** than LoRA r=16. From the 8,021.83 MB trainable BF16 checkpoint, zipsr-export-delta writes:
+Full-parameter ZipSR cuts peak allocation from **73.474 to 34.678 GiB**, shrinks optimizer state **7.55x** (4.150 GiB), and runs faster per step than LoRA r=16 (**497.25 ms vs 532.71 ms**). Adding HostAnchorW0 plus WiSE-FT (alpha=0.7) hits **0.16807** target NLL / **+0.54989** forget delta on ZipSR (**1.74x less forgetting** than LoRA r=16)—and our fair control confirms the same recipe on FP32 AdamW reaches **0.16393 / +0.49062** (pre-blend 0.18627 / +1.47780). So anti-forgetting belongs cleanly to HostAnchorW0 + WiSE-FT, orthogonal to the optimizer, while ZipSR delivers the same Pareto curve at **1.93x lower peak VRAM**, **4.19x smaller optimizer state**, and **1.16x faster steps**. From the 8,021.83 MB trainable BF16 checkpoint, zipsr-export-delta writes:
 
 - PEFT LoRA r=16: **58.24 MB** (0.0073x)
 - PEFT LoRA r=64: **232.62 MB** (0.0290x, reconstructed target NLL 0.18212, retention 2.60228)
@@ -245,7 +247,7 @@ Trained on lerobot/pusht (MIT, lr=1e-4, 7,754 steps, bs=64, 50 physical gym-push
 
 ZipSR shrinks optimizer state **3.79x** (580.34 → 153.12 MiB), hits **0.6811 avg max reward** (98.7% of FP32 / 2.55x RTN), and edges FP32 on **avg sum reward (110.19 vs 107.97, 5.44x RTN)** with zero nonfinite events.
 
-*Open runs in progress:* remaining PushT arms (bf16_sr_noeco plus lr=2.5e-5) and fair control ablations (FP32 + Anchor + WiSE-FT on Qwen3.5-4B, plus Gemma-4 4-bit nocaut and seed 43) are currently running and will be appended here when harvested.
+*Open runs in progress:* remaining PushT arms (bf16_sr_noeco plus lr=2.5e-5) are still running on AMD RX 7800 XT and will be appended here when harvested.
 
 ### 10.4 Hardening & Dual-Hardware Checks in v0.2.5
 
@@ -253,7 +255,7 @@ Before tagging v0.2.5, three parallel Red-Team audits closed **16/16 P1 blockers
 
 - **CPU test suite:** 365/365 passing (2 skipped), ruff clean, static calculator build OK.
 - **AMD RX 7800 XT (gfx1101, ROCm 6.4, post-Red-Team):** all_pass=True, **0 spills** across 12 compiled Triton variants, 28/32 cold experts bit-exact.
-- **NVIDIA RTX PRO 6000 Blackwell (SM120, pre-RT1/2 v0.2.5):** all_pass=True, **0 spills** across 16 compiled Triton variants across all 5 kernels including FP8 and MXFP8 epilogues. Post-Red-Team SM120 re-run awaits host Colab OAuth scope refresh.
+- **NVIDIA RTX PRO 6000 Blackwell (SM120, post-Red-Team v0.2.5):** all_pass=True, **0 spills** across 18 compiled Triton variants across all 5 kernels (fnv64 4, single_v3 3, fp8_epilogue 5, mxfp8_dual 3, target_ema 3), canonicalized signed-zero default enabled, cross-device Kahan pull PASS, and 28/32 cold experts bit-exact.
 
 ## 11. Prior Production Checks, v0.2.0 GA Fixes, and Intentional Boundaries
 
