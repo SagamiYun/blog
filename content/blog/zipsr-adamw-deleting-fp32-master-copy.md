@@ -1,7 +1,7 @@
 +++
-title = "Deleting the FP32 Master Copy: ZipSRAdamW v0.2.5 — Full-Param LLM, FLUX.1-schnell, Robotics VLA, RLVR, and 50B Host Paging"
-description = "Engineering report for ZipSRAdamW v0.1.0 through v0.2.5: deleting the 4.0 B/p FP32 master copy in pure Triton, 2.68x SM120 and 2.52x RX 7800 XT ROCm speedups, Gemma-4-E2B RLVR, 50B host paging, and full-parameter Qwen3.5-4B, FLUX.1-schnell (11.89B), and LeRobot PushT benchmarks with small-delta export."
-date = 2026-12-22
+title = "Deleting the FP32 Master Copy: ZipSRAdamW v0.2.8 — Full-Param LLM, MoE, FLUX, VLA, io_uring FDP DCP & 9/9 TLA+"
+description = "Engineering report for ZipSRAdamW v0.1.0 through v0.2.8: deleting the 4.0 B/p FP32 master copy in pure Triton, A100 80GB memory & speed win over torchao 0.10.0, real OLMoE-1B-7B sparse MoE, 704→2 capturable MT CUDA Graph fusion, ZipSR-FDP io_uring O_DIRECT DCP (8.62× vs FP32 POSIX), 9/9 TLA+ formal proofs, and B200 head-to-head benchmarks."
+date = 2026-12-23
 authors = ["Kit Kyo · A2O Labs"]
 aliases = ["/blog/zipsr-adamw-v020-single-gpu-rl-and-50b-paging/"]
 
@@ -19,7 +19,7 @@ The optimizer state stopped being the final wall. On a 6.74B Llama model, fused 
 
 We built **ZipSRAdamW** (v3.1 Triton kernel, Schema v2, Apache-2.0, torch >= 2.4 with zero numpy) to delete that 4.0 B/p anchor cleanly. It ships as pure Python plus Triton with zero C++ build extensions. Across v0.1.0 through v0.2.5, we expanded the stack from single-GPU fine-tuning and small-scale RL (1–2 card GRPO / RLVR) to full-parameter LLM, diffusion/flow matching, and robotics VLA training with tiny delta exports—so you keep full-parameter optimization on one GPU and still ship a small adapter file at the end. Every number below comes straight from locked hardware logs across NVIDIA Blackwell SM120, A100 SM80, dual Tesla T4 NCCL, and AMD RX 7800 XT ROCm 6.4.
 
-**Links:** [GitHub (a2o-labs/zipsr-adamw)](https://github.com/a2o-labs/zipsr-adamw) · [PyPI v0.2.5](https://pypi.org/project/zipsr-adamw/0.2.5/) · [GitHub Release v0.2.5](https://github.com/a2o-labs/zipsr-adamw/releases/tag/v0.2.5) · [HF Benchmarks Dataset](https://huggingface.co/datasets/lngel/zipsr-adamw-benchmarks) · [VRAM Calculator](https://a2o-labs.github.io/zipsr-adamw/) · [Paper (arXiv:2612.32866)](https://arxiv.org/abs/2612.32866) · [Prior Release v0.2.0](https://github.com/a2o-labs/zipsr-adamw/releases/tag/v0.2.0)
+**Links:** [GitHub (a2o-labs/zipsr-adamw)](https://github.com/a2o-labs/zipsr-adamw) · [PyPI v0.2.8](https://pypi.org/project/zipsr-adamw/0.2.8/) · [GitHub Release v0.2.8](https://github.com/a2o-labs/zipsr-adamw/releases/tag/v0.2.8) · [HF Benchmarks Dataset](https://huggingface.co/datasets/lngel/zipsr-adamw-benchmarks) · [VRAM Calculator](https://a2o-labs.github.io/zipsr-adamw/) · [Paper (arXiv:2612.32866)](https://arxiv.org/abs/2612.32866) · [OloganAI B200 Head-to-Head](https://ologan.com/blog/zipsr-adamw-head-to-head-b200/) · [Prior Release v0.2.5](https://github.com/a2o-labs/zipsr-adamw/releases/tag/v0.2.5)
 
 ## 1. Where Competing 4-Bit Optimizers Stop
 
@@ -261,6 +261,18 @@ Before tagging v0.2.5, three parallel Red-Team audits closed **16/16 P1 blockers
 - **CPU test suite:** 365/365 passing (2 skipped), ruff clean, static calculator build OK.
 - **AMD RX 7800 XT (gfx1101, ROCm 6.4, post-Red-Team):** all_pass=True, **0 spills** across 12 compiled Triton variants, 28/32 cold experts bit-exact.
 - **NVIDIA RTX PRO 6000 Blackwell (SM120, post-Red-Team v0.2.5):** all_pass=True, **0 spills** across 18 compiled Triton variants across all 5 kernels (fnv64 4, single_v3 3, fp8_epilogue 5, mxfp8_dual 3, target_ema 3), canonicalized signed-zero default enabled, cross-device Kahan pull PASS, and 28/32 cold experts bit-exact.
+
+### 10.5 What Landed in v0.2.6 – v0.2.8 (A100 vs torchao, Real MoE, B200, io_uring FDP DCP & 9/9 TLA+)
+
+Three releases after v0.2.5 closed out architecture hardening, independent Blackwell B200 verification, real sparse MoE evidence, and formally verified storage bypass:
+
+- **Fair A100 80GB Memory & Speed Win vs `torchao 0.10.0` (post-`_mt_cache` fix, `pytorch/ao#5261`)**: After fixing stale gradient retention in `_mt_cache` (`v0.2.7`), matched weight-parity runs on `NVIDIA A100-SXM4-80GB` (`torch 2.14.1+cu130`, `CUDA 13.0`, `zipsr-adamw 0.2.7`) beat `torchao 0.10.0` on **both** memory and speed:
+  - **1.5B**: steady peak **`6.678` vs `8.146 GiB` (`-1.468 GiB`)**, optimizer step median **`24.35` vs `158.03 ms` (`6.49×`)**, full step `265.96` vs `337.14 ms` (`15,400.6` vs `12,149.3 tok/s`).
+  - **3.5B**: steady peak **`16.247` vs `18.449 GiB` (`-2.202 GiB`)**, optimizer step median **`55.45` vs `182.67 ms` (`3.29×`)**, faster than fused FP32 (`57.30 ms`).
+- **Real Sparse MoE End-to-End (`OLMoE-1B-7B`, 6.92B, `transformers 5.24.1` 3D-fused × `openai/gsm8k`, A100 80GB)**: FP32 AdamW OOMs (`77.661 GiB` alloc, `110.71 GB` theoretical). ZipSR resident runs at **`33.511 GiB` (`3.0925 B/p`)** with val loss `1.3590 → 1.1160` (`-0.2430`, `0` NaN), and expert-paged state runs at **`26.807 GiB` (`2.0000 B/p`, `-6.70 GiB`)** with val loss `1.3600 → 1.1153` (`-0.2447`, `0` NaN).
+- **Capturable Multi-Tensor CUDA Graph Fusion (`704 → 2` optimizer kernel nodes)**: Added `_zipsr_mt_cap_prep_kernel` and `O(1)` `UNIFORM_CTAS_PER_TENSOR` indexing (`64 × (1024, 1024)` BF16). On RX 7800 XT (`gfx1101`, ROCm 6.4), cold-L2 CUDA Graph latency dropped **`5,908.9 → 1,986.8 µs` (`2.974×`)** and eager **`5.38×`** with bit-exact parity. We also rejected `philox_rounds=4` after catching lag-128 inter-block autocorrelation (`z=+8.15`, `max_abs=0.09485`) and `8–16 B` spills at `nw=1` on `sm_100a`/`sm_120a`, keeping `DEFAULT_PHILOX_ROUNDS=7` and `num_warps=1`.
+- **Independent Blackwell B200 Head-to-Head (`@OloganAI`)**: See the independent [OloganAI B200 comparison](https://ologan.com/blog/zipsr-adamw-head-to-head-b200/) where the pure-Triton `zipsr-adamw==0.2.7` wheel ran `67.11M (8192×8192)` at **`489.5 µs` (`1.11 TB/s`)** on Modal B200 and **`751.6 µs` (`3.31×` vs FP32)** on RTX 5070 Ti (`sm_120a`). `v0.2.8` upgrades the plugin ABI (`STATE_LAYOUT_CONTRACT`, `use_cautious`/`m_nf4_sr`, optional `ZipSRMultiTensorKernelBackend` with `prepare_multi`/`step_multi`) plus `cautious_semantics` and `state_layout_contract` conformance checks so custom PTX/Blackwell backends plug in with strict semantic parity.
+- **Path A `ZipSR-FDP` (`io_uring` `O_DIRECT` + NVMe FDP PyTorch DCP) & `9/9` TLA+**: Pure-Python Linux `x86_64` `io_uring` wrapper (zero C extensions, pure JSON `.metadata` codec with zero `pickle`, ZipSlip/`memmove` guards, `read_only` ROFS probing, `4KB` tail pad + `fstat` fallback, `EINTR` retry, Linux `>=6.16` `sqe->write_stream` gate, bounded streaming reads, and 2-rank `gloo` resharded load test). On local Linux `6.18.37` `ext4` NVMe (`256M` params): **`216.982 ms` (`3.7887 GB/s`, `3.062506 B/p`)** — **`2.225×`** faster than ZipSR POSIX (`482.850 ms`) and **`8.617×`** faster than FP32 POSIX (`1,869.768 ms`). `formal/check_tla.sh` runs **`9/9` TLC checks** (`2` safety proofs + `7` unshadowed negative-control mutants incl. `NoSlotReuseBeforeCQE` and `NoTornRecoveryOnCrash`) in CI.
 
 ## 11. Prior Production Checks, v0.2.0 GA Fixes, and Intentional Boundaries
 
