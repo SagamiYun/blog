@@ -12,7 +12,7 @@
 
 ## Papers (arXiv Preprints)
 
-- [ZipSRAdamW: Masterless 4-Bit AdamW via Emb32/LN32 Protection, Zero-Division Preconditioner-Space Stochastic Rounding, and Single-Pass Fused Triton Kernels](https://arxiv.org/abs/2612.32866): Pure Python and Triton masterless BF16 + 4-bit stochastic-rounded AdamW optimizer (3.10–3.70 B/p persistent) with Emb32/LN32 protection and zero-division Dyn4 SR.
+- [ZipSRAdamW: Masterless 4-Bit AdamW via Emb32/LN32 Protection, Zero-Division Preconditioner-Space Stochastic Rounding, and Single-Pass Fused Triton Kernels](https://arxiv.org/abs/2612.32866v2): Pure Python and Triton masterless BF16 + 4-bit stochastic-rounded AdamW (3.10–3.70 B/p persistent, zero-division Dyn4 SR, v0.1.0–v0.2.7 updates incl. A100 vs torchao, ROCm 2.52x/2.41x, RLVR, FLUX, and PushT).
 - [Breaking Precision Walls in First-, Second-, and Zeroth-Order Optimizers: One Constant, Set in Advance](https://arxiv.org/abs/2611.10730): Analytical rule for setting the denominator constant across Adam, grafted Shampoo, and zeroth-order Adam.
 - [A Self-Generated Floor on Adam’s ε: Evidence from Power-Law Matrix Sensing](https://arxiv.org/abs/2611.01868): Dynamical floor from edge-of-stability oscillation saturating Adam's precision wall below 1e-8.
 - [The Precision Wall: An Optimizer-Dependent Boundary for Optimization under Power-Law Measurement Spectra](https://arxiv.org/abs/2610.40485): Leading-order scaling law predicting rare-direction stalls in division-normalized first-order optimizers.
@@ -20,7 +20,7 @@
 
 ## Selected Articles — Optimizer Numerics & Precision Walls
 
-- [Deleting the FP32 Master Copy: ZipSRAdamW v0.2.5 — Full-Param LLM, FLUX.1-schnell, Robotics VLA, RLVR, and 50B Host Paging](https://blog.sagamiyun.me/blog/zipsr-adamw-deleting-fp32-master-copy/): Engineering report for ZipSRAdamW (v0.1.0 through v0.2.5, arXiv:2612.32866): deleting the 4.0 B/p FP32 master copy in pure Triton, 2.68x SM120 and 2.52x RX 7800 XT ROCm speedups, Gemma-4-E2B 2-seed RLVR parity (85.5% vs 85.5%), 50B host paging, and full-parameter Qwen3.5-4B, FLUX.1-schnell (11.89B), and 8/8 LeRobot PushT benchmarks with small-delta export.
+- [Deleting the FP32 Master Copy: ZipSRAdamW v0.2.8 — Full-Param LLM, MoE, FLUX, VLA, io_uring FDP DCP & 9/9 TLA+](https://blog.sagamiyun.me/blog/zipsr-adamw-deleting-fp32-master-copy/): Engineering report for ZipSRAdamW v0.1.0 through v0.2.8: deleting the 4.0 B/p FP32 master copy in pure Triton, A100 80GB memory & speed win over torchao 0.10.0, real OLMoE-1B-7B sparse MoE, 704→2 capturable MT CUDA Graph fusion, ZipSR-FDP io_uring O_DIRECT DCP (8.62× vs FP32 POSIX), 9/9 TLA+ formal proofs, and B200 head-to-head benchmarks.
 - [Breaking Precision Walls in First-, Second-, and Zeroth-Order Optimizers: A Field Guide to Setting One Constant in Advance](https://blog.sagamiyun.me/blog/breaking-precision-walls-field-guide/): Field guide to setting the denominator constant in Adam, Shampoo, SOAP, and zeroth-order optimizers before step 1 to break rare-mode walls.
 - [The ε in Adam: a wall you can predict, a row you can't replay](https://blog.sagamiyun.me/blog/adam-epsilon-wall-and-replay/): How Adam's eps constant creates a predictable precision wall on rare directions and why fixed-trajectory replay misses rare-token updates by 10x.
 - [Flat where the data isn't](https://blog.sagamiyun.me/blog/flat-where-the-data-isnt/): How to diagnose flat unmeasured directions where no optimizer fix helps, why a data intervention was retracted, and when curvature rules out solvers.

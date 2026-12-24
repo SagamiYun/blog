@@ -51,6 +51,7 @@ CLUSTER_ORDER = [
 OPTIONAL_SLUGS = {"hello"}
 
 PAPER_SHORT_SUMMARIES = {
+    "2612.32866v2": "Pure Python and Triton masterless BF16 + 4-bit stochastic-rounded AdamW (3.10–3.70 B/p persistent, zero-division Dyn4 SR, v0.1.0–v0.2.7 updates incl. A100 vs torchao, ROCm 2.52x/2.41x, RLVR, FLUX, and PushT).",
     "2611.10730": "Analytical rule for setting the denominator constant across Adam, grafted Shampoo, and zeroth-order Adam.",
     "2611.01868": "Dynamical floor from edge-of-stability oscillation saturating Adam's precision wall below 1e-8.",
     "2610.40485": "Leading-order scaling law predicting rare-direction stalls in division-normalized first-order optimizers.",
