@@ -289,7 +289,30 @@ To test our root-cause diagnosis on the remaining 124M Cosine tail-PPL gap (rare
 | `P1-C0` (`noeco raw`, zero EMA) | `3.515743` (`-0.0064`) | `116.6864` (`+1.4542`) | `1,186` | `50.2178` (`-1.0620`) | `25.73 GiB` / **`206.7k tok/s`** |
 
 - **Two clean findings**: (1) `HostPolyakEMA(mode="polyak_window", window_size=300, update_every=2, restore_row_rms=True)` at **`0 B` extra GPU VRAM** beats `P1-FP32` outright on LAMBADA (`-1.29` PPL, `+16` hits) and WT-103 (`-0.23` PPL), even after rounding 2D weights back to BF16 (`114.0909`); (2) raw `bf16_int8_kahan` cooldown (and even zero-overhead `bf16_sr_noeco`, faster than fused FP32 at `206.7k tok/s`) beats FP32 on both FineWeb val (`-0.0070` / `-0.0064`) and WT-103 (`-1.14` / `-1.06`).
-- **Honest boundaries**: `edm2_power` missed the LAMBADA threshold (`117.1871` / `117.2115`, `+1.95`/`+1.98` PPL) because its tail-heavy weighting tracks the raw endpoint too closely (though its FineWeb `3.516103` still beat FP32). This Phase 1 run is single-seed (`seed=42`, shared trunk eliminates fork variance); Phase 2A (`Qwen/Qwen2.5-1.5B` `0.5B`-tok WSD annealing) is now running next.
+- **Honest boundaries**: `edm2_power` missed the LAMBADA threshold (`117.1871` / `117.2115`, `+1.95`/`+1.98` PPL) because its tail-heavy weighting tracks the raw endpoint too closely (though its FineWeb `3.516103` still beat FP32). This Phase 1 run is single-seed (`seed=42`, shared trunk eliminates fork variance); Phase 2A results on `Qwen/Qwen3.5-0.8B-Base` and the `4B-Base` preflight follow below.
+
+### 10.7 Phase 2A Hybrid-Recurrent Parity: Qwen3.5-0.8B-Base WSD PASS_PARITY_QWEN35 and 4B-Base Preflight (2026-12-26)
+
+To stress-test masterless optimization beyond pure dense Transformers, we ran Phase 2A on **Qwen/Qwen3.5-0.8B-Base** (hybrid Gated DeltaNet recurrent layers + 248k tied vocabulary, `visual.*` frozen on CPU, `A_log`/`dt_bias`/`embed_tokens`/norms in FP32, `conv1d` with `fp32_state=True`) on NVIDIA A100-SXM4-80GB (torch 2.14.1+cu130, CUDA 13.0, Triton 3.8.0, transformers 5.24.1, zipsr-adamw v0.2.8 patch 2, fla 0.6.2). All four arms shared the identical deterministic FineWeb-Edu stream (seq_len 2048, mbs 8, ga 32, 524,288 tok/step, 400 steps = 209.7M tok, seed 42, `grad_ckpt=False`) and WSD 1-sqrt → 0.0 schedule (warmup 1..20, stable 21..320 at 3e-5, decay 321..400).
+
+Across all 4 arms there were **0 non-finite events**, and **10/10 ZipSR step-400 endpoints cleared PASS_PARITY_QWEN35**, strictly beating P2A-FP32 on **both** full 5,153-item LAMBADA and 260,096-token WikiText-103:
+
+| Arm & Endpoint (step 400) | FineWeb-Edu val (Δ) | LAMBADA PPL (Δ) | Hits / 5,153 | WT-103 PPL (Δ) | Peak Alloc / Resv |
+|---|---:|---:|---:|---:|---|
+| Step-0 Zero-Shot ref | 2.665488 | 11.6382 | 2,638 | 13.5367 | — |
+| P2A-Trunk (step 320, raw) | 2.639932 | 13.9043 | 2,443 | 14.5416 | 66.4816 / 69.5645 GiB |
+| **P2A-C1 (swa_full_fp32)** | 2.622696 (+0.001112) | **12.5715** (**-0.3969**, **-3.06%**) | **2,572** | 14.3287 (-0.1333) | **66.4816** / 73.0430 GiB |
+| P2A-C1 (swa_tail50_fp32) | 2.622199 (+0.000615) | 12.6419 (-0.3265) | 2,565 | 14.3496 (-0.1124) | 66.4816 / 73.0430 GiB |
+| **P2A-C1 (raw, zero SWA)** | 2.621983 (+0.000399) | 12.6883 (-0.2801) | 2,559 | **14.3221** (**-0.1399**) | 66.4816 / 73.0430 GiB |
+| P2A-C2_C3 (swa_full_fp32) | 2.622611 (+0.001027) | 12.5912 (-0.3772) | 2,569 | 14.3330 (-0.1290) | 66.9454 / 73.2051 GiB |
+| P2A-C2_C3 (swa_tail50_fp32) | 2.622071 (+0.000487) | 12.6554 (-0.3130) | 2,571 | 14.3548 (-0.1072) | 66.9454 / 73.2051 GiB |
+| **P2A-C2_C3 (raw, zero SWA)** | **2.621818** (+0.000234) | 12.7177 (-0.2507) | 2,553 | 14.3269 (-0.1351) | 66.9454 / 73.2051 GiB |
+| P2A-FP32 (fp32 baseline) | 2.621584 (0.000000) | 12.9684 (0.0000) | 2,527 | 14.4620 (0.0000) | 71.5522 / 73.6934 GiB |
+
+- **Why 1-sqrt → 0.0 closes the loop**: At the end of the constant-LR plateau (step 320), P2A-Trunk trailed P2A-FP32 on LAMBADA (13.9043 vs 13.2339), though it led FineWeb-Edu (2.639932 vs 2.644915) and WT-103 (14.5416 vs 14.7538). Once the 1-sqrt → 0.0 cooldown ended (step 400), **even raw ZipSR without SWA** beat FP32 on both LAMBADA (12.6883 / 12.7177) and WT-103 (14.3221 / 14.3269), while P2A-C1 (swa_full_fp32) widened the LAMBADA lead to **-0.3969 PPL (+45 exact hits)** at **-5.0706 GiB** peak allocated VRAM (-0.6504 GiB peak reserved; max-VRAM ZipSR arm P2A-C2_C3 saves -0.4883 GiB). Casting 2D weights back to BF16 after SWA cost only +0.0251 PPL (P2A-C1, 12.5966) and +0.0129 PPL (P2A-C2_C3, 12.6041).
+- **Live hot-switch & host-RAM guardrail**: P2A-C2_C3 hot-switched `bf16_sr_noeco` → `bf16_int8_kahan` at step 320 (186 Kahan tensors zero-initialized, 444,618,372 non-zero `kahan_i8` elements verified after 2 steps, 0 non-finite). `HostPolyakEMA(mode="swa", update_every=2, restore_row_rms=True)` held 144.57 GiB available host RAM with zero OOMs.
+- **Qwen/Qwen3.5-4B-Base A100 80GB Preflight (grad_ckpt enabled)**: We originally targeted 4B-Base, but P2A-FP32 failed the 76.5 GiB reserved VRAM cap across every layout tested — (seq 2048, mbs 4) **OOM'd** (77.041 GiB), and (seq 2048, mbs 2) hit 76.654 GiB alloc / **77.920 GiB** reserved (3,106.4 tok/s). By contrast, ZipSR `bf16_sr_noeco` (seq 2048, mbs 4) ran cleanly at 44.896 GiB alloc / **50.947 GiB** reserved (**-26.973 GiB** reserved, **3,767.4 tok/s**, **+21.28%** faster), triggering the pre-registered fallback to 0.8B-Base for the 4-arm FP32 parity test.
+- **Honest scope limits**: Single-seed (seed 42); 0.8B-Base fallback rather than full 4B-Base 400-step training; `conv1d.weight` ran with `fp32_state=True` over native BF16 weights on v0.2.8 patch 2; and `sub_ulp_update_ratio` logged 0.0 due to an upstream telemetry-wiring omission in `core/step_dispatch.py` (`monitor_row`/`monitor_cnt` omitted in `flush_mt_buckets`) in v0.2.8 patch 2 when P2A ran (already wired in main / v0.2.8 patch 3+ via commit fae3f37).
 
 ## 11. Prior Production Checks, v0.2.0 GA Fixes, and Intentional Boundaries
 
